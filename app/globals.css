@@ -183,6 +183,8 @@ main { padding: 0 var(--gutter); }
 .filters label, .select-label { display: flex; flex-direction: column; font-size: 0.82rem; color: var(--granit); gap: 4px; }
 .filters select, .filters input, .select-label select { padding: 8px 10px; border: 1px solid var(--trait); border-radius: 8px; background: var(--papier); font-size: 0.95rem; color: var(--ardoise); }
 .filters input { width: 96px; }
+.filters .radius-field { min-width: 200px; flex: 1 1 200px; }
+.filters .radius-field input { width: 100%; padding: 8px 0; border: 0; background: transparent; accent-color: var(--maree); }
 .hint { margin: 0; color: var(--granit); max-width: 52ch; }
 .error { margin: 8px 0 0; color: var(--bordeaux); }
 .search-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 0; padding: 18px 0; border-top: 2px solid var(--ardoise); border-bottom: 1px solid var(--trait); }

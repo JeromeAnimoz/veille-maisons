@@ -8,7 +8,9 @@ type Sale = { date: string; prix: number; surface: number; pieces: number | null
 type DvfFile = { latestDate: string | null; communes: Record<string, string>; center: { lat: number; lon: number }; radiusKm: number; rows: [string, number, number, number | null, number | null, number, number, string, string][] };
 type Suggestion = { label: string; lat: number; lon: number };
 
-const RADIUS = 1000;
+const RADIUS_MAX = 1000;
+const RADIUS_MIN = 100;
+const rayonLabel = (m: number) => (m >= 1000 ? `${String(m / 1000).replace(".", ",")} km` : `${m} m`);
 async function geocode(q: string, near: { lat: number; lon: number }): Promise<Suggestion[]> {
   const params = `q=${encodeURIComponent(q)}&limit=6&lat=${near.lat}&lon=${near.lon}`;
   const urls = [`https://api-adresse.data.gouv.fr/search/?${params}`, `https://data.geopf.fr/geocodage/search?${params}`];
@@ -35,6 +37,8 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
   const [months, setMonths] = useState(24);
   const [minSurface, setMinSurface] = useState("");
   const [maxSurface, setMaxSurface] = useState("");
+  // Rayon réglable (100 m à 1 km) pour écarter un secteur voisin aux prix très différents.
+  const [radius, setRadius] = useState(RADIUS_MAX);
   const [hovered, setHovered] = useState<number | null>(null);
   // Vente choisie d'un clic dans la liste (ou sur la carte) : son point grossit et la carte s'y centre si besoin.
   const [selected, setSelected] = useState<number | null>(null);
@@ -83,9 +87,9 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
         dist: distance(place.lat, place.lon, lat, lon),
         m2: prix / surface,
       }))
-      .filter((s) => s.dist <= RADIUS)
+      .filter((s) => s.dist <= radius)
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [dvf, place, months, minSurface, maxSurface]);
+  }, [dvf, place, months, minSurface, maxSurface, radius]);
 
   useEffect(() => setSelected(null), [sales]);
 
@@ -127,7 +131,7 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
     if (!leaflet || !map.current || !layer.current) return;
     layer.current.clearLayers();
     if (!place) return;
-    leaflet.circle([place.lat, place.lon], { radius: RADIUS, color: "#1E6B66", weight: 1.5, fillOpacity: 0.05 }).addTo(layer.current);
+    leaflet.circle([place.lat, place.lon], { radius, color: "#1E6B66", weight: 1.5, fillOpacity: 0.05 }).addTo(layer.current);
     leaflet.circleMarker([place.lat, place.lon], { radius: 7, color: "#1F2A33", fillColor: "#1F2A33", fillOpacity: 1 }).addTo(layer.current);
     const color = (s: Sale) => (stats.m2 != null && s.m2 < stats.m2 ? "#1E6B66" : "#8E3B46");
     const label = (s: Sale) => `${s.adresse || "Adresse non renseignée"}, ${s.commune} : ${euros(s.prix)}, ${num(s.surface)} m², ${dateCourte(s.date)}`;
@@ -162,8 +166,11 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
   }, [place, sales, hovered, selected]);
 
   useEffect(() => {
-    if (place && map.current) map.current.flyTo([place.lat, place.lon], 15, { duration: 0.6 });
-  }, [place]);
+    const leaflet = L.current;
+    if (!place || !map.current || !leaflet) return;
+    // La carte cadre le cercle de recherche, quel que soit le rayon choisi.
+    map.current.flyToBounds(leaflet.latLng(place.lat, place.lon).toBounds(radius * 2.2), { duration: 0.5 });
+  }, [place, radius]);
 
   // Un clic choisit la vente ; un second clic sur la même la désélectionne.
   function pick(i: number, fromMap = false) {
@@ -225,6 +232,18 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
                 <option value={36}>36 derniers mois publiés</option>
               </select>
             </label>
+            <label className="radius-field">
+              Rayon : {rayonLabel(radius)}
+              <input
+                type="range"
+                min={RADIUS_MIN}
+                max={RADIUS_MAX}
+                step={50}
+                value={radius}
+                onChange={(e) => setRadius(Number(e.target.value))}
+                aria-valuetext={rayonLabel(radius)}
+              />
+            </label>
             <label>
               Surface min.
               <input inputMode="numeric" value={minSurface} onChange={(e) => setMinSurface(e.target.value.replace(/\D/g, ""))} placeholder="m²" />
@@ -239,7 +258,7 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
         {dvfError && <p className="error">Les ventes DVF ne sont pas encore téléchargées pour cette recherche. Lance le téléchargement depuis l’onglet « Ma recherche ».</p>}
         {!place && !dvfError && (
           <p className="hint">
-            Tape une adresse : tu verras les maisons vendues à moins de 1 km, avec leur prix réel, leur surface et leur date de vente. Clique sur une vente pour la repérer sur la carte.
+            Tape une adresse : tu verras les maisons vendues autour (jusqu’à 1 km, rayon réglable), avec leur prix réel, leur surface et leur date de vente. Clique sur une vente pour la repérer sur la carte.
             {dvf?.latestDate ? ` Les ventes sont publiées avec retard : données DVF jusqu’au ${dateCourte(dvf.latestDate)}.` : ""}
           </p>
         )}
@@ -248,7 +267,7 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
           <>
             <dl className="search-stats">
               <div>
-                <dt>Ventes à moins de 1 km</dt>
+                <dt>Ventes à moins de {rayonLabel(radius)}</dt>
                 <dd>{stats.n}</dd>
               </div>
               <div>
@@ -265,7 +284,7 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
               </div>
             </dl>
             {stats.n === 0 ? (
-              <p className="hint">Aucune vente de maison dans ce rayon sur la période. Élargis la période ou retire les filtres de surface.</p>
+              <p className="hint">Aucune vente de maison dans ce rayon sur la période. Élargis le rayon ou la période, ou retire les filtres de surface.</p>
             ) : (
               <ol className="sales">
                 {sales.map((s, i) => (
