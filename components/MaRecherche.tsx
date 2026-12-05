@@ -143,6 +143,59 @@ export default function MaRecherche({ prefs, setPrefs, settings, dvf }: Props) {
 
   return (
     <div className="settings">
+      <section className="panel" aria-labelledby="ville-title">
+        <h2 id="ville-title">Ville de la recherche</h2>
+        <p className="panel-note">
+          Commune pour tout le monde. Actuellement : <strong>{settings.city.nom}</strong> ({settings.city.codesPostaux.join(", ")}), ventes DVF dans un rayon de{" "}
+          {settings.radiusKm} km autour de la {settings.center.source}
+          {dvf ? `, ${num(dvf.ventes)} ventes de maisons dans ${dvf.communes} communes, jusqu’au ${dateCourte(dvf.latestDate)}` : ""}.
+        </p>
+        <div className="combo city-combo">
+          <input
+            type="search"
+            placeholder="Nouvelle ville, ex. Auray"
+            value={cityQuery}
+            onChange={(e) => {
+              setCityQuery(e.target.value);
+              setCity(null);
+            }}
+            aria-label="Nouvelle ville"
+          />
+          {cities.length > 0 && (
+            <ul className="suggestions" role="listbox">
+              {cities.map((c) => (
+                <li key={c.code} role="option" aria-selected={false}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCity(c);
+                      setCityQuery(c.nom);
+                      setCities([]);
+                    }}
+                  >
+                    {c.nom} ({c.codesPostaux[0]}
+                    {c.codesPostaux.length > 1 ? "…" : ""}, {c.departement})
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="row-actions">
+          {settings.hasCode ? (
+            <input className="code" type="password" placeholder="Code de modification" value={code} onChange={(e) => setCode(e.target.value)} />
+          ) : (
+            <input className="code" type="password" placeholder="Choisis un code (4 caractères min.)" value={newCode} onChange={(e) => setNewCode(e.target.value)} />
+          )}
+          <button className="btn" disabled={!city || !codeOk || Boolean(steps && !error)} onClick={() => setConfirming(true)}>
+            {sameCity ? "Mettre à jour les ventes DVF" : "Changer la recherche"}
+          </button>
+        </div>
+        {!settings.hasCode && (
+          <p className="panel-note small">Le code protège la ville et les notifications. Garde-le pour toi : sans lui, les autres peuvent consulter mais pas modifier.</p>
+        )}
+      </section>
+
       <section className="panel" aria-labelledby="crit-title">
         <h2 id="crit-title">Mes critères</h2>
         <p className="panel-note">
@@ -208,59 +261,6 @@ export default function MaRecherche({ prefs, setPrefs, settings, dvf }: Props) {
         </div>
         {dirty && <p className="panel-note small">Valide d’abord tes critères ci-dessus.</p>}
         {notifyMsg && <p className="panel-note">{notifyMsg}</p>}
-      </section>
-
-      <section className="panel" aria-labelledby="ville-title">
-        <h2 id="ville-title">Ville de la recherche</h2>
-        <p className="panel-note">
-          Commune pour tout le monde. Actuellement : <strong>{settings.city.nom}</strong> ({settings.city.codesPostaux.join(", ")}), ventes DVF dans un rayon de{" "}
-          {settings.radiusKm} km autour de la {settings.center.source}
-          {dvf ? `, ${num(dvf.ventes)} ventes de maisons dans ${dvf.communes} communes, jusqu’au ${dateCourte(dvf.latestDate)}` : ""}.
-        </p>
-        <div className="combo city-combo">
-          <input
-            type="search"
-            placeholder="Nouvelle ville, ex. Auray"
-            value={cityQuery}
-            onChange={(e) => {
-              setCityQuery(e.target.value);
-              setCity(null);
-            }}
-            aria-label="Nouvelle ville"
-          />
-          {cities.length > 0 && (
-            <ul className="suggestions" role="listbox">
-              {cities.map((c) => (
-                <li key={c.code} role="option" aria-selected={false}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCity(c);
-                      setCityQuery(c.nom);
-                      setCities([]);
-                    }}
-                  >
-                    {c.nom} ({c.codesPostaux[0]}
-                    {c.codesPostaux.length > 1 ? "…" : ""}, {c.departement})
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="row-actions">
-          {settings.hasCode ? (
-            <input className="code" type="password" placeholder="Code de modification" value={code} onChange={(e) => setCode(e.target.value)} />
-          ) : (
-            <input className="code" type="password" placeholder="Choisis un code (4 caractères min.)" value={newCode} onChange={(e) => setNewCode(e.target.value)} />
-          )}
-          <button className="btn" disabled={!city || !codeOk || Boolean(steps && !error)} onClick={() => setConfirming(true)}>
-            {sameCity ? "Mettre à jour les ventes DVF" : "Changer la recherche"}
-          </button>
-        </div>
-        {!settings.hasCode && (
-          <p className="panel-note small">Le code protège la ville et les notifications. Garde-le pour toi : sans lui, les autres peuvent consulter mais pas modifier.</p>
-        )}
       </section>
 
       {confirming && city && (

@@ -60,7 +60,7 @@ export default function BiensVendus({ ads }: { ads: AdView[] }) {
                   <p className="where">
                     {ad.district || ad.city || "—"}{" "}
                     <span className="muted">
-                      ({ad.etat === "Travaux à prévoir" ? "travaux à prévoir" : ad.etat === "Récente" ? "récente" : "ancienne"})
+                      ({ad.etat.toLowerCase()})
                     </span>
                   </p>
                   <p className="muted small">

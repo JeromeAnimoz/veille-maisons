@@ -17,7 +17,7 @@ type Props = { ads: AdView[]; updatedAt: string | null; settings: PublicSettings
 type Tab = "tableau" | "biens-vendus" | "ma-recherche";
 type Zone = { latestDate: string | null; communes: Record<string, string>; rows: [string, number, number, ...unknown[]][] };
 
-const ETATS = ["Tous", "Récente", "Ancienne", "Travaux à prévoir"] as const;
+const ETATS = ["Tous", "Récente", "Sans travaux", "Travaux à prévoir", "Travaux supposés"] as const;
 const VERDICTS = ["Bonne affaire", "Sous le marché", "Prix de marché", "Au-dessus du marché"] as const;
 
 export default function Dashboard({ ads: rawAds, updatedAt, settings }: Props) {

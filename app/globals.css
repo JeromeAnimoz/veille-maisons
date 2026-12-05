@@ -135,6 +135,7 @@ main { padding: 0 var(--gutter); }
 .tag-new { background: var(--maree-pale); color: var(--maree); }
 .tag-old { background: #e3e7e5; color: var(--granit); }
 .tag-works { background: #f4e9cc; color: #7a5a12; }
+.tag-guess { background: transparent; color: #7a5a12; box-shadow: inset 0 0 0 1px #d9c48f; cursor: help; }
 
 /* Bande des dernières annonces */
 .latest-strip {
@@ -191,7 +192,9 @@ main { padding: 0 var(--gutter); }
 .search-stats dd { margin: 0; font-family: var(--display); font-size: 1.6rem; font-weight: 600; }
 .sales { list-style: none; margin: 0; padding: 0; max-height: 560px; overflow-y: auto; }
 .sales li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 8px; border-bottom: 1px solid var(--trait); border-radius: 8px; }
+.sales li { cursor: pointer; }
 .sales li.is-hovered { background: var(--papier); }
+.sales li.is-selected { background: var(--maree-pale); box-shadow: inset 3px 0 0 var(--maree); }
 .sale-addr { margin: 0; font-weight: 600; }
 .sales p { margin: 0; }
 .sale-figs { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 0.9rem; white-space: nowrap; }

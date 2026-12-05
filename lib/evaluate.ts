@@ -19,6 +19,9 @@ export const DEFAULT_PREFS: Prefs = {
   seuil: 15,
 };
 
+/** Des travaux sont comptés quand l'annonce en parle, ou quand rien n'indique une maison récente ou sans travaux. */
+export const hasWorks = (etat: string) => etat === "Travaux à prévoir" || etat === "Travaux supposés" || etat === "Ancienne";
+
 type Evaluable = {
   price: number;
   square: number;
@@ -29,7 +32,7 @@ type Evaluable = {
 };
 
 export function evaluate(ad: Evaluable, prefs: Prefs) {
-  const works = ad.etat === "Travaux à prévoir" ? Math.round(ad.square * prefs.travauxM2) : null;
+  const works = hasWorks(ad.etat) ? Math.round(ad.square * prefs.travauxM2) : null;
   const totalPrice = ad.price + (works ?? 0);
   const m2 = ad.price / ad.square;
   const totalM2 = totalPrice / ad.square;

@@ -36,6 +36,12 @@ const WORKS = [
   /a remettre en etat/,
 ];
 const NO_WORKS = /(aucun|aucuns|pas de|sans|zero) (gros )?travaux/;
+const RENOVATED = [
+  /(entierement|totalement|completement|integralement|recemment|parfaitement) renovee?s?\b/,
+  /renovee? (en|de|courant) 20[12]\d/,
+  /refaite? a neuf/,
+  /renovation (complete|totale|integrale|recente) (realisee|effectuee|faite)/,
+];
 const RECENT = [
   /(construction|maison|villa|pavillon|habitation) (tres |assez |plutot |de )?recente/,
   /recente construction/,
@@ -69,6 +75,13 @@ export function classify(raw: RawAd): { etat: Etat; mention: string | null; kind
     if (recentMention) break;
   }
 
+  let renovated: string | null = null;
+  for (const re of RENOVATED) {
+    renovated = excerpt(text, re);
+    if (renovated) break;
+  }
+
+  // Règle : sans mention d'une maison récente, neuve ou sans travaux, on suppose des travaux à prévoir.
   let etat: Etat;
   let mention: string | null;
   if (worksMention && (!noWorks || strongWorks)) {
@@ -77,9 +90,12 @@ export function classify(raw: RawAd): { etat: Etat; mention: string | null; kind
   } else if (recentMention || (year && year >= 2010) || /neuf/.test(cond)) {
     etat = "Récente";
     mention = recentMention ?? (year ? `Construite en ${year}` : `État indiqué : ${raw.condition}`);
+  } else if (noWorks || renovated) {
+    etat = "Sans travaux";
+    mention = noWorks ?? renovated;
   } else {
-    etat = "Ancienne";
-    mention = noWorks;
+    etat = "Travaux supposés";
+    mention = null;
   }
 
   const subj = norm(raw.subject ?? "");
@@ -109,6 +125,15 @@ const precision = (a: Ad) => (a.locationType === "street" || a.locationType === 
 /** Recalcule références, doublons et verdicts (réglages de notification) des annonces de la recherche en cours. */
 export function recompute(store: Store, zone: DvfZone | null, settings: Settings) {
   const z = prepareZone(zone);
+  // État du bien recalculé à partir du texte gardé, pour appliquer la règle des travaux en vigueur.
+  for (const ad of Object.values(store.ads)) {
+    if (ad.body) {
+      const cls = classify(ad as RawAd);
+      ad.etat = cls.etat;
+      ad.mention = cls.mention;
+      ad.kind = cls.kind;
+    } else if ((ad.etat as string) === "Ancienne") ad.etat = "Travaux supposés";
+  }
   const current = Object.values(store.ads).filter((a) => a.active && (a.searchId ?? settings.searchId) === settings.searchId);
   for (const ad of current) Object.assign(ad, referenceFor(ad, z));
 
@@ -125,10 +150,15 @@ export function recompute(store: Store, zone: DvfZone | null, settings: Settings
     if (group.length < 2) continue;
     group.sort((a, b) => precision(b) - precision(a) || a.firstSeen.localeCompare(b.firstSeen) || a.id.localeCompare(b.id));
     const [main, ...copies] = group;
+    // Une autre agence peut en dire plus : travaux mentionnés d'abord, sinon maison récente ou sans travaux.
     const withWorks = group.find((a) => a.etat === "Travaux à prévoir");
+    const stated = group.find((a) => a.etat === "Récente" || a.etat === "Sans travaux");
     if (withWorks && main.etat !== "Travaux à prévoir") {
       main.etat = "Travaux à prévoir";
       main.mention = `${withWorks.mention ?? "Travaux mentionnés"} (annonce d'une autre agence)`;
+    } else if (!withWorks && stated && main.etat === "Travaux supposés") {
+      main.etat = stated.etat;
+      main.mention = `${stated.mention ?? stated.etat} (annonce d'une autre agence)`;
     }
     for (const c of copies) c.duplicateOf = main.id;
   }

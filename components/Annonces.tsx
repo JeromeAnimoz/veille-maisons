@@ -99,7 +99,7 @@ export function Prices({ ad, size = "md", withGap = true }: { ad: AdView; size?:
         <div>
           <dt>Estimation après travaux</dt>
           <dd>{euros(works ? ad.totalPrice : ad.price)}</dd>
-          <p className="price-note">{works ? `dont ${euros(works)} de travaux` : "pas de travaux mentionnés"}</p>
+          <p className="price-note">{works ? `dont ${euros(works)} de travaux${ad.etat === "Travaux supposés" ? " supposés" : ""}` : ad.etat === "Récente" ? "maison récente, sans travaux" : "sans travaux selon l’annonce"}</p>
         </div>
       </dl>
       {withGap ? <MarketGap ad={ad} /> : null}
@@ -149,13 +149,16 @@ export function Facts({ ad }: { ad: AdView }) {
 }
 
 export function EtatTag({ ad }: { ad: AdView }) {
-  const label =
-    ad.etat === "Récente"
-      ? `Récente${ad.buildingYear ? `, ${ad.buildingYear}` : ""}`
-      : ad.etat === "Travaux à prévoir"
-        ? "Travaux à prévoir"
-        : `Ancienne${ad.buildingYear ? `, ${ad.buildingYear}` : ""}`;
-  return <span className={`tag tag-${ad.etat === "Récente" ? "new" : ad.etat === "Ancienne" ? "old" : "works"}`}>{label}</span>;
+  const year = ad.buildingYear ? `, ${ad.buildingYear}` : "";
+  const label = ad.etat === "Travaux à prévoir" ? ad.etat : `${ad.etat}${year}`;
+  const tone = ad.etat === "Récente" ? "new" : ad.etat === "Sans travaux" ? "old" : ad.etat === "Travaux supposés" ? "guess" : "works";
+  const title =
+    ad.etat === "Travaux supposés" ? "L’annonce ne dit pas que la maison est récente, neuve ou sans travaux : des travaux sont comptés par défaut." : undefined;
+  return (
+    <span className={`tag tag-${tone}`} title={title}>
+      {label}
+    </span>
+  );
 }
 
 function Where({ ad }: { ad: AdView }) {

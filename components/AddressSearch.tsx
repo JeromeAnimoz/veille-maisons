@@ -36,6 +36,8 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
   const [minSurface, setMinSurface] = useState("");
   const [maxSurface, setMaxSurface] = useState("");
   const [hovered, setHovered] = useState<number | null>(null);
+  // Vente choisie d'un clic dans la liste (ou sur la carte) : son point grossit et la carte s'y centre si besoin.
+  const [selected, setSelected] = useState<number | null>(null);
   const mapEl = useRef<HTMLDivElement>(null);
   const map = useRef<LMap | null>(null);
   const layer = useRef<LayerGroup | null>(null);
@@ -85,6 +87,8 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [dvf, place, months, minSurface, maxSurface]);
 
+  useEffect(() => setSelected(null), [sales]);
+
   const typical = sales.filter((s) => s.m2 >= 1500 && s.m2 <= 9000);
   const stats = {
     n: sales.length,
@@ -125,26 +129,47 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
     if (!place) return;
     leaflet.circle([place.lat, place.lon], { radius: RADIUS, color: "#1E6B66", weight: 1.5, fillOpacity: 0.05 }).addTo(layer.current);
     leaflet.circleMarker([place.lat, place.lon], { radius: 7, color: "#1F2A33", fillColor: "#1F2A33", fillOpacity: 1 }).addTo(layer.current);
+    const color = (s: Sale) => (stats.m2 != null && s.m2 < stats.m2 ? "#1E6B66" : "#8E3B46");
+    const label = (s: Sale) => `${s.adresse || "Adresse non renseignée"}, ${s.commune} : ${euros(s.prix)}, ${num(s.surface)} m², ${dateCourte(s.date)}`;
     sales.forEach((s, i) => {
-      const below = stats.m2 != null && s.m2 < stats.m2;
+      if (i === selected) return; // dessinée en dernier, au-dessus des autres
       leaflet
         .circleMarker([s.lat, s.lon], {
           radius: i === hovered ? 9 : 6,
           weight: i === hovered ? 3 : 1,
           color: "#ffffff",
-          fillColor: below ? "#1E6B66" : "#8E3B46",
+          fillColor: color(s),
           fillOpacity: 0.9,
         })
-        .bindTooltip(`${s.adresse}, ${s.commune} — ${euros(s.prix)}, ${num(s.surface)} m², ${dateCourte(s.date)}`)
+        .bindTooltip(label(s))
         .on("mouseover", () => setHovered(i))
+        .on("click", () => pick(i, true))
         .addTo(layer.current!);
     });
+    const s = selected != null ? sales[selected] : null;
+    if (s) {
+      leaflet
+        .circleMarker([s.lat, s.lon], { radius: 26, stroke: false, fillColor: color(s), fillOpacity: 0.18, interactive: false })
+        .addTo(layer.current);
+      leaflet
+        .circleMarker([s.lat, s.lon], { radius: 14, weight: 4, color: "#1F2A33", fillColor: color(s), fillOpacity: 1 })
+        .bindTooltip(label(s), { permanent: true, direction: "top", offset: [0, -14] })
+        .on("click", () => pick(selected!, true))
+        .addTo(layer.current);
+      if (!map.current.getBounds().pad(-0.1).contains([s.lat, s.lon])) map.current.panTo([s.lat, s.lon], { animate: true });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [place, sales, hovered]);
+  }, [place, sales, hovered, selected]);
 
   useEffect(() => {
     if (place && map.current) map.current.flyTo([place.lat, place.lon], 15, { duration: 0.6 });
   }, [place]);
+
+  // Un clic choisit la vente ; un second clic sur la même la désélectionne.
+  function pick(i: number, fromMap = false) {
+    setSelected((cur) => (cur === i ? null : i));
+    if (fromMap) document.getElementById(`vente-${i}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
 
   const choose = (s: Suggestion) => {
     setPlace(s);
@@ -214,7 +239,7 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
         {dvfError && <p className="error">Les ventes DVF ne sont pas encore téléchargées pour cette recherche. Lance le téléchargement depuis l’onglet « Ma recherche ».</p>}
         {!place && !dvfError && (
           <p className="hint">
-            Tape une adresse : tu verras les maisons vendues à moins de 1 km, avec leur prix réel, leur surface et leur date de vente.
+            Tape une adresse : tu verras les maisons vendues à moins de 1 km, avec leur prix réel, leur surface et leur date de vente. Clique sur une vente pour la repérer sur la carte.
             {dvf?.latestDate ? ` Les ventes sont publiées avec retard : données DVF jusqu’au ${dateCourte(dvf.latestDate)}.` : ""}
           </p>
         )}
@@ -246,9 +271,20 @@ export default function AddressSearch({ center }: { center: { lat: number; lon: 
                 {sales.map((s, i) => (
                   <li
                     key={`${s.date}${s.adresse}${s.prix}`}
-                    className={i === hovered ? "is-hovered" : undefined}
+                    id={`vente-${i}`}
+                    className={[i === hovered ? "is-hovered" : "", i === selected ? "is-selected" : ""].join(" ").trim() || undefined}
                     onMouseEnter={() => setHovered(i)}
                     onMouseLeave={() => setHovered(null)}
+                    onClick={() => pick(i)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        pick(i);
+                      }
+                    }}
+                    tabIndex={0}
+                    aria-pressed={i === selected}
+                    aria-label={`Montrer sur la carte : ${s.adresse || "adresse non renseignée"}, ${s.commune}`}
                   >
                     <div>
                       <p className="sale-addr">

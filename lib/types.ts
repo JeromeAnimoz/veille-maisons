@@ -24,7 +24,8 @@ export type RawAd = {
   images?: string[];
 };
 
-export type Etat = "Récente" | "Ancienne" | "Travaux à prévoir";
+// « Travaux supposés » : l'annonce ne dit ni que la maison est récente, ni qu'elle est sans travaux.
+export type Etat = "Récente" | "Sans travaux" | "Travaux à prévoir" | "Travaux supposés";
 export type Kind = "Revente" | "Constructeur" | "Viager" | "Recherche" | "Vendu occupé";
 export type Verdict =
   | "Bonne affaire"
