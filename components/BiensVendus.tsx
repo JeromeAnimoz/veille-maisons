@@ -45,17 +45,17 @@ export default function BiensVendus({ ads }: { ads: AdView[] }) {
             : "Aucune ancienne recherche : les annonces d’une ville apparaissent ici quand tu changes de ville."}
         </p>
       ) : (
-        <ul className="ad-list">
+        <ul className="bien-liste">
           {removed.map((ad) => {
             const online = days(ad.firstPublication ?? ad.firstSeen, ad.removedAt);
             const first = ad.priceHistory?.[0]?.price;
             return (
-              <li key={ad.id} className="ad-row is-sold">
-                <div className="ad-row-photo">
+              <li key={ad.id} className="bien-ligne is-sold">
+                <div className="bien-ligne-photo">
                   <Photo ad={ad} />
                 </div>
-                <div className="ad-row-main">
-                  <span className="ad-row-title">{ad.subject}</span>
+                <div className="bien-ligne-main">
+                  <span className="bien-ligne-title">{ad.subject}</span>
                   <Facts ad={ad} />
                   <p className="where">
                     {ad.district || ad.city || "—"}{" "}
@@ -71,14 +71,14 @@ export default function BiensVendus({ ads }: { ads: AdView[] }) {
                     </a>
                   </p>
                 </div>
-                <div className="ad-row-price">
+                <div className="bien-ligne-price">
                   <div className="prices">
                     <div className="price-main">{euros(ad.price)}</div>
                     {first && first !== ad.price ? <div className="price-drop">Affiché {euros(first)} au départ</div> : null}
                   </div>
                   <span className="muted small">{m2price(ad.m2)}</span>
                 </div>
-                <div className="ad-row-gap">
+                <div className="bien-ligne-gap">
                   <Gap gap={ad.gap} />
                   <span className="muted small">par rapport à la référence</span>
                 </div>

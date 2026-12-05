@@ -262,12 +262,12 @@ export const slug = (s: string) =>
 
 export function AdRow({ ad }: { ad: AdView }) {
   return (
-    <li className="ad-row">
-      <a href={ad.url} target="_blank" rel="noopener noreferrer" className="ad-row-photo">
+    <li className="bien-ligne">
+      <a href={ad.url} target="_blank" rel="noopener noreferrer" className="bien-ligne-photo">
         <Photo ad={ad} />
       </a>
-      <div className="ad-row-main">
-        <a href={ad.url} target="_blank" rel="noopener noreferrer" className="ad-row-title">
+      <div className="bien-ligne-main">
+        <a href={ad.url} target="_blank" rel="noopener noreferrer" className="bien-ligne-title">
           {ad.subject}
         </a>
         <div className="row-wrap">
@@ -277,10 +277,10 @@ export function AdRow({ ad }: { ad: AdView }) {
         <Where ad={ad} />
         {ad.mention && ad.etat === "Travaux à prévoir" ? <p className="mention small">« {ad.mention} »</p> : null}
       </div>
-      <div className="ad-row-price">
+      <div className="bien-ligne-price">
         <Prices ad={ad} withRef={false} />
       </div>
-      <div className="ad-row-gap">
+      <div className="bien-ligne-gap">
         {ad.kind === "Revente" ? (
           <>
             <span className={`verdict v-${slug(ad.verdict)}`}>{ad.verdict}</span>

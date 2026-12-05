@@ -213,18 +213,18 @@ main { padding: 0 var(--gutter); }
 .chip:disabled { opacity: 0.45; cursor: default; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; }
 .check input { width: 18px; height: 18px; accent-color: var(--maree); }
-.ad-list { list-style: none; margin: 0; padding: 0; }
-.ad-row {
+.bien-liste { list-style: none; margin: 0; padding: 0; }
+.bien-ligne {
   display: grid; grid-template-columns: 132px minmax(0, 1fr) minmax(240px, 290px) 180px; gap: 20px; align-items: start;
   padding: 18px 0; border-bottom: 1px solid var(--trait);
 }
-.ad-row-photo .photo { border-radius: 10px; }
-.ad-row-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ad-row-title { font-weight: 600; text-decoration: none; }
-.ad-row-title:hover { text-decoration: underline; }
-.ad-row-price .price-pair dd { font-size: 1.1rem; }
-.ad-row-gap { display: flex; flex-direction: column; gap: 2px; }
-.ad-row-gap { gap: 6px; }
+.bien-ligne-photo .photo { border-radius: 10px; }
+.bien-ligne-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bien-ligne-title { font-weight: 600; text-decoration: none; }
+.bien-ligne-title:hover { text-decoration: underline; }
+.bien-ligne-price .price-pair dd { font-size: 1.1rem; }
+.bien-ligne-gap { display: flex; flex-direction: column; gap: 2px; }
+.bien-ligne-gap { gap: 6px; }
 
 .footer { padding: 32px var(--gutter) 56px; border-top: 1px solid var(--trait); color: var(--granit); }
 .footer details { max-width: 80ch; }
@@ -239,13 +239,13 @@ main { padding: 0 var(--gutter); }
   .block-head { grid-template-columns: 1fr; }
   .block-head p { justify-self: start; }
   .search-map, .search-loading { position: relative; top: 0; height: 420px; order: -1; }
-  .ad-row { grid-template-columns: 104px minmax(0, 1fr); }
-  .ad-row-price, .ad-row-gap { grid-column: 2; }
+  .bien-ligne { grid-template-columns: 104px minmax(0, 1fr); }
+  .bien-ligne-price, .bien-ligne-gap { grid-column: 2; }
   .updated { margin-left: 0; width: 100%; }
 }
 @media (max-width: 560px) {
   .topbar nav { display: none; }
-  .ad-row { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
+  .bien-ligne { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
 }
 
 /* Onglets */
@@ -287,7 +287,7 @@ main { padding: 0 var(--gutter); }
 .steps li.done::before { background: var(--maree); border-color: var(--maree); }
 
 /* Biens vendus */
-.ad-row.is-sold .photo { filter: grayscale(0.6); opacity: 0.85; }
+.bien-ligne.is-sold .photo { filter: grayscale(0.6); opacity: 0.85; }
 @media (max-width: 560px) { .tabs button { padding: 6px 9px; font-size: 0.85rem; } .topbar nav.tabs { display: flex; } }
 
 /* Ma recherche : validation des critères */

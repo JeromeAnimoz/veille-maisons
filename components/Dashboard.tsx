@@ -272,7 +272,7 @@ export default function Dashboard({ ads: rawAds, updatedAt, settings }: Props) {
                   doublons
                 </label>
               </div>
-              <ul className="ad-list">
+              <ul className="bien-liste">
                 {list.map((ad) => (
                   <AdRow key={ad.id} ad={ad} />
                 ))}
