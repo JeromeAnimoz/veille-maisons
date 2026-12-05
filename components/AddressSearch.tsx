@@ -69,7 +69,8 @@ export default function AddressSearch() {
 
   const sales: Sale[] = useMemo(() => {
     if (!dvf || !place) return [];
-    const since = new Date();
+    // La période se compte à partir de la dernière vente publiée (DVF a plusieurs mois de retard).
+    const since = dvf.latestDate ? new Date(dvf.latestDate) : new Date();
     since.setMonth(since.getMonth() - months);
     const iso = since.toISOString().slice(0, 10);
     const min = Number(minSurface) || 0;
@@ -191,9 +192,9 @@ export default function AddressSearch() {
             <label>
               Période
               <select value={months} onChange={(e) => setMonths(Number(e.target.value))}>
-                <option value={12}>12 derniers mois</option>
-                <option value={24}>24 derniers mois</option>
-                <option value={36}>36 derniers mois</option>
+                <option value={12}>12 derniers mois publiés</option>
+                <option value={24}>24 derniers mois publiés</option>
+                <option value={36}>36 derniers mois publiés</option>
               </select>
             </label>
             <label>
@@ -211,7 +212,7 @@ export default function AddressSearch() {
         {!place && !dvfError && (
           <p className="hint">
             Tape une adresse : tu verras les maisons vendues à moins de 1 km, avec leur prix réel, leur surface et leur date de vente.
-            {dvf?.latestDate ? ` Données DVF jusqu’au ${dateCourte(dvf.latestDate)}.` : ""}
+            {dvf?.latestDate ? ` Les ventes sont publiées avec retard : données DVF jusqu’au ${dateCourte(dvf.latestDate)}.` : ""}
           </p>
         )}
 

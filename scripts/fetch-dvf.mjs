@@ -1,5 +1,5 @@
 // Télécharge les ventes DVF géolocalisées (Etalab) de Vannes et des communes voisines,
-// garde les ventes de maisons des 36 derniers mois et écrit public/data/dvf-maisons.json.
+// garde les ventes de maisons des 48 derniers mois et écrit public/data/dvf-maisons.json.
 // Lancé automatiquement avant chaque build (npm run build) : chaque déploiement remet les ventes à jour.
 import { promises as fs } from "fs";
 import path from "path";
@@ -14,7 +14,7 @@ const COMMUNES = {
   "56251": "Theix-Noyalo",
   "56231": "Saint-Nolff",
 };
-const MONTHS_KEPT = 36;
+const MONTHS_KEPT = 48; // les fichiers DVF ont 6 à 12 mois de retard : on garde de la marge
 const OUT = path.join(process.cwd(), "public", "data", "dvf-maisons.json");
 const BASE = process.env.DVF_BASE_URL || "https://files.data.gouv.fr/geo-dvf/latest/csv";
 
