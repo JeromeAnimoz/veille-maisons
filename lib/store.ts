@@ -2,39 +2,35 @@ import { promises as fs } from "fs";
 import path from "path";
 import type { Store } from "./types";
 
-// Les annonces sont gardées dans un fichier JSON :
+// Les données du site sont des fichiers JSON :
 // - en ligne, dans le stockage Blob de Vercel (privé) ;
-// - en local (sans stockage Blob connecté), dans data/store.local.json.
-const BLOB_PATH = "veille/annonces.json";
-const LOCAL_PATH = path.join(process.cwd(), "data", "store.local.json");
+// - en local (sans stockage Blob connecté), dans le dossier data/.
 const ACCESS = (process.env.BLOB_ACCESS === "public" ? "public" : "private") as "public" | "private";
-
-const empty = (): Store => ({ updatedAt: null, ads: {}, sectionCache: {} });
 // Vercel fournit soit un jeton (BLOB_READ_WRITE_TOKEN), soit l'identifiant du stockage (BLOB_STORE_ID, connexion OIDC).
 const useBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+const localPath = (name: string) => path.join(process.cwd(), "data", name.replace(/\//g, "__"));
 
-export async function readStore(): Promise<Store> {
+export async function readJson<T>(name: string): Promise<T | null> {
   try {
     if (useBlob()) {
       const { get } = await import("@vercel/blob");
-      const res = await get(BLOB_PATH, { access: ACCESS, useCache: false });
-      if (!res || res.statusCode !== 200) return empty();
-      const text = await new Response(res.stream).text();
-      return { ...empty(), ...(JSON.parse(text) as Store) };
+      const res = await get(`veille/${name}`, { access: ACCESS, useCache: false });
+      if (!res || res.statusCode !== 200) return null;
+      return JSON.parse(await new Response(res.stream).text()) as T;
     }
-    const text = await fs.readFile(LOCAL_PATH, "utf8");
-    return { ...empty(), ...(JSON.parse(text) as Store) };
+    return JSON.parse(await fs.readFile(localPath(name), "utf8")) as T;
   } catch (e) {
-    if ((e as { code?: string }).code !== "ENOENT") console.error("Lecture des annonces impossible :", e);
-    return empty();
+    const code = (e as { code?: string }).code;
+    if (code !== "ENOENT" && !String(e).includes("not found")) console.error(`Lecture de ${name} impossible :`, e);
+    return null;
   }
 }
 
-export async function writeStore(store: Store): Promise<void> {
-  const body = JSON.stringify(store);
+export async function writeJson(name: string, value: unknown): Promise<void> {
+  const body = JSON.stringify(value);
   if (useBlob()) {
     const { put } = await import("@vercel/blob");
-    await put(BLOB_PATH, body, {
+    await put(`veille/${name}`, body, {
       access: ACCESS,
       addRandomSuffix: false,
       allowOverwrite: true,
@@ -43,6 +39,13 @@ export async function writeStore(store: Store): Promise<void> {
     });
     return;
   }
-  await fs.mkdir(path.dirname(LOCAL_PATH), { recursive: true });
-  await fs.writeFile(LOCAL_PATH, body);
+  await fs.mkdir(path.dirname(localPath(name)), { recursive: true });
+  await fs.writeFile(localPath(name), body);
 }
+
+export async function readStore(): Promise<Store> {
+  const s = await readJson<Store>("annonces.json");
+  return { updatedAt: s?.updatedAt ?? null, ads: s?.ads ?? {} };
+}
+
+export const writeStore = (store: Store) => writeJson("annonces.json", store);

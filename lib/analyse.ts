@@ -1,18 +1,6 @@
-import refs from "./references.json";
-import type { Ad, Etat, Kind, RawAd, Store, Verdict } from "./types";
-
-export const WORKS_PER_M2 = 1500; // estimation forfaitaire des travaux, en €/m²
-export const DEAL_THRESHOLD = -0.15; // écart à partir duquel une annonce est une « bonne affaire »
-
-type Refs = {
-  zoneMedian: number;
-  medianLast24m: number;
-  nVentes: number;
-  sections: Record<string, { n: number; median: number }>;
-  districts: Record<string, { sections: string[]; median: number }>;
-  zoneSections: string[];
-};
-export const REFS = refs as Refs;
+import { evaluate, matchesPrefs, type Prefs } from "./evaluate";
+import { prepareZone, referenceFor } from "./reference";
+import type { Ad, DvfZone, Etat, Kind, RawAd, Settings, Store } from "./types";
 
 const norm = (s: string) =>
   s
@@ -116,128 +104,20 @@ export function classify(raw: RawAd): { etat: Etat; mention: string | null; kind
   return { etat, mention, kind };
 }
 
-export function reference(ad: { section: string | null; locationType?: string | null; district?: string | null }) {
-  const precise = ad.locationType === "street" || ad.locationType === "streetNumber";
-  if (precise && ad.section && REFS.zoneSections.includes(ad.section)) {
-    const s = REFS.sections[ad.section];
-    if (s && s.n >= 5) return { refM2: s.median, refSource: `Section ${ad.section}`, inZone: true };
-    const d = ad.district ? REFS.districts[ad.district] : undefined;
-    if (d) return { refM2: d.median, refSource: `Quartier ${ad.district}`, inZone: true };
-    return { refM2: REFS.zoneMedian, refSource: "Médiane de la zone", inZone: true };
-  }
-  const d = ad.district ? REFS.districts[ad.district] : undefined;
-  if (d) return { refM2: d.median, refSource: `Quartier ${ad.district}`, inZone: true };
-  if (!ad.district || ad.locationType === "city")
-    return { refM2: REFS.zoneMedian, refSource: "Médiane de la zone (localisation imprécise)", inZone: null };
-  return { refM2: REFS.zoneMedian, refSource: `Médiane de la zone (hors zone : ${ad.district})`, inZone: false };
-}
+const precision = (a: Ad) => (a.locationType === "street" || a.locationType === "streetNumber" ? 2 : a.locationType === "district" ? 1 : 0);
 
-export function verdictFor(kind: Kind, gap: number, duplicate: boolean): Verdict {
-  if (kind !== "Revente") return "Non comparable";
-  if (duplicate) return "Doublon";
-  if (gap <= DEAL_THRESHOLD) return "Bonne affaire";
-  if (gap <= -0.05) return "Sous le marché";
-  if (gap < 0.1) return "Prix de marché";
-  return "Au-dessus du marché";
-}
-
-async function lookupSection(lat: number, lng: number, cache: Store["sectionCache"]): Promise<string | null> {
-  const key = `${lat.toFixed(6)},${lng.toFixed(6)}`;
-  if (key in cache) return cache[key];
-  try {
-    const geom = encodeURIComponent(JSON.stringify({ type: "Point", coordinates: [lng, lat] }));
-    const res = await fetch(`https://apicarto.ign.fr/api/cadastre/feuille?geom=${geom}`, {
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { features?: { properties?: { section?: string; code_insee?: string } }[] };
-    const p = json.features?.[0]?.properties;
-    const section = p?.section ? (p.code_insee === "56260" ? p.section : `${p.code_insee}:${p.section}`) : null;
-    cache[key] = section;
-    return section;
-  } catch {
-    return null;
-  }
-}
-
-/** Fusionne une collecte dans le stock existant et renvoie les nouveautés. */
-export async function ingest(store: Store, raws: RawAd[], complete: boolean) {
-  const now = new Date().toISOString();
-  const seen = new Set<string>();
-  const added: string[] = [];
-  const becameDeal: string[] = [];
-
-  for (const raw of raws) {
-    if (!raw?.id || !raw.price || !raw.square) continue;
-    const id = String(raw.id);
-    seen.add(id);
-    const prev = store.ads[id];
-    const wasDeal = prev?.active && prev.verdict === "Bonne affaire";
-
-    // Le texte n'est envoyé que pour les annonces nouvelles ou modifiées : sinon on garde l'analyse précédente.
-    const merged: RawAd = { ...(prev ?? {}), ...stripUndefined(raw), id };
-    const hasDetail = Boolean(raw.body) || Boolean(prev?.hasDetail);
-    const cls = raw.body || !prev ? classify(merged) : { etat: prev.etat, mention: prev.mention, kind: prev.kind };
-    // Une baisse de prix sans nouveau texte : on garde la classification mais le type peut dépendre du titre.
-    if (!raw.body && prev) {
-      const fromTitle = classify({ ...merged, body: "" });
-      if (fromTitle.kind !== "Revente") cls.kind = fromTitle.kind;
-    }
-
-    let section = raw.section ?? prev?.section ?? null;
-    const precise = merged.locationType === "street" || merged.locationType === "streetNumber";
-    if (!section && precise && merged.lat && merged.lng) section = await lookupSection(merged.lat, merged.lng, store.sectionCache);
-
-    const ref = reference({ section, locationType: merged.locationType, district: merged.district });
-    const works = cls.etat === "Travaux à prévoir" ? Math.round(merged.square * WORKS_PER_M2) : null;
-    const totalPrice = merged.price + (works ?? 0);
-    const m2 = merged.price / merged.square;
-    const totalM2 = totalPrice / merged.square;
-
-    const oldPrice = merged.oldPrice && merged.oldPrice > merged.price ? merged.oldPrice : prev && prev.price > merged.price ? prev.price : merged.oldPrice ?? null;
-
-    store.ads[id] = {
-      ...merged,
-      oldPrice: oldPrice && oldPrice > merged.price ? oldPrice : null,
-      kind: cls.kind,
-      etat: cls.etat,
-      mention: cls.mention,
-      section,
-      ...ref,
-      works,
-      totalPrice,
-      m2,
-      totalM2,
-      gap: m2 / ref.refM2 - 1,
-      totalGap: totalM2 / ref.refM2 - 1,
-      verdict: "Prix de marché",
-      duplicateOf: null,
-      firstSeen: prev?.firstSeen ?? now,
-      lastSeen: now,
-      active: true,
-      removedAt: null,
-      hasDetail,
-    };
-    if (!prev) added.push(id);
-    if (!wasDeal) becameDeal.push(id);
-  }
-
-  if (complete) {
-    for (const ad of Object.values(store.ads)) {
-      if (ad.active && !seen.has(ad.id)) {
-        ad.active = false;
-        ad.removedAt = now;
-      }
-    }
-  }
+/** Recalcule références, doublons et verdicts (réglages de notification) des annonces de la recherche en cours. */
+export function recompute(store: Store, zone: DvfZone | null, settings: Settings) {
+  const z = prepareZone(zone);
+  const current = Object.values(store.ads).filter((a) => a.active && (a.searchId ?? settings.searchId) === settings.searchId);
+  for (const ad of current) Object.assign(ad, referenceFor(ad, z));
 
   // Doublons (même bien chez plusieurs agences) : même prix au millier près et même surface.
   // On garde l'annonce la mieux localisée ; si une des copies parle de travaux, on en tient compte.
-  const precision = (a: Ad) => (a.locationType === "street" || a.locationType === "streetNumber" ? 2 : a.locationType === "district" ? 1 : 0);
+  for (const ad of Object.values(store.ads)) ad.duplicateOf = null;
   const groups = new Map<string, Ad[]>();
-  for (const ad of Object.values(store.ads)) {
-    ad.duplicateOf = null;
-    if (!ad.active || ad.kind !== "Revente") continue;
+  for (const ad of current) {
+    if (ad.kind !== "Revente") continue;
     const key = `${Math.round(ad.price / 1000)}_${ad.square}`;
     groups.set(key, [...(groups.get(key) ?? []), ad]);
   }
@@ -249,20 +129,88 @@ export async function ingest(store: Store, raws: RawAd[], complete: boolean) {
     if (withWorks && main.etat !== "Travaux à prévoir") {
       main.etat = "Travaux à prévoir";
       main.mention = `${withWorks.mention ?? "Travaux mentionnés"} (annonce d'une autre agence)`;
-      main.works = Math.round(main.square * WORKS_PER_M2);
-      main.totalPrice = main.price + main.works;
-      main.totalM2 = main.totalPrice / main.square;
-      main.totalGap = main.totalM2 / main.refM2 - 1;
     }
     for (const c of copies) c.duplicateOf = main.id;
   }
-  for (const ad of Object.values(store.ads)) ad.verdict = verdictFor(ad.kind, ad.totalGap, Boolean(ad.duplicateOf));
+  for (const ad of Object.values(store.ads)) Object.assign(ad, evaluate(ad, settings.notifyPrefs));
+}
 
+/** Fusionne une collecte dans le stock existant et renvoie les nouveautés. */
+export function ingest(store: Store, raws: RawAd[], complete: boolean, zone: DvfZone | null, settings: Settings) {
+  const now = new Date().toISOString();
+  const seen = new Set<string>();
+  const added: string[] = [];
+  const wasDeal = new Set(Object.values(store.ads).filter((a) => a.active && a.verdict === "Bonne affaire").map((a) => a.id));
+
+  for (const raw of raws) {
+    if (!raw?.id || !raw.price || !raw.square) continue;
+    const id = String(raw.id);
+    seen.add(id);
+    const prev = store.ads[id];
+
+    // Le texte n'est envoyé que pour les annonces nouvelles ou modifiées : sinon on garde l'analyse précédente.
+    const merged: RawAd = { ...(prev ?? {}), ...stripEmpty(raw), id };
+    const cls = raw.body || !prev ? classify(merged) : { etat: prev.etat, mention: prev.mention, kind: prev.kind };
+    if (!raw.body && prev) {
+      const fromTitle = classify({ ...merged, body: "" });
+      if (fromTitle.kind !== "Revente") cls.kind = fromTitle.kind;
+    }
+
+    const history = prev?.priceHistory?.length ? [...prev.priceHistory] : [{ date: prev?.firstSeen ?? now, price: prev?.price ?? merged.price }];
+    if (history[history.length - 1].price !== merged.price) history.push({ date: now, price: merged.price });
+    const before = Math.max(...history.map((h) => h.price), merged.oldPrice ?? 0);
+
+    store.ads[id] = {
+      ...(merged as Ad),
+      oldPrice: before > merged.price ? before : null,
+      kind: cls.kind,
+      etat: cls.etat,
+      mention: cls.mention,
+      searchId: settings.searchId,
+      firstSeen: prev?.firstSeen ?? now,
+      lastSeen: now,
+      active: true,
+      removedAt: null,
+      removedReason: null,
+      priceHistory: history,
+      hasDetail: Boolean(raw.body) || Boolean(prev?.hasDetail),
+      duplicateOf: null,
+    } as Ad;
+    if (!prev) added.push(id);
+  }
+
+  if (complete) {
+    for (const ad of Object.values(store.ads)) {
+      if (ad.active && !seen.has(ad.id) && (ad.searchId ?? settings.searchId) === settings.searchId) {
+        ad.active = false;
+        ad.removedAt = now;
+        ad.removedReason = "Retirée de Leboncoin";
+      }
+    }
+  }
+
+  recompute(store, zone, settings);
   store.updatedAt = now;
-  const newDeals = becameDeal.map((id) => store.ads[id]).filter((a) => a && a.verdict === "Bonne affaire");
+  const newDeals = Object.values(store.ads).filter(
+    (a) => a.active && a.verdict === "Bonne affaire" && !wasDeal.has(a.id) && matchesPrefs(a, settings.notifyPrefs),
+  );
   return { added, newDeals };
 }
 
-function stripUndefined<T extends object>(o: T): Partial<T> {
+/** Passe les annonces de l'ancienne recherche dans l'historique. */
+export function archiveSearch(store: Store, searchId: string) {
+  const now = new Date().toISOString();
+  for (const ad of Object.values(store.ads)) {
+    if (ad.active && (ad.searchId ?? searchId) === searchId) {
+      ad.active = false;
+      ad.removedAt = now;
+      ad.removedReason = "Ancienne recherche";
+    }
+  }
+}
+
+export type { Prefs };
+
+function stripEmpty<T extends object>(o: T): Partial<T> {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "")) as Partial<T>;
 }

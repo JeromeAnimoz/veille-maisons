@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/fetch-dvf.mjs",
     "build": "next build",
     "start": "next start"
   },

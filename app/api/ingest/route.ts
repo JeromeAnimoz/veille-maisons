@@ -1,7 +1,8 @@
 import { ingest } from "@/lib/analyse";
 import { authorized, corsHeaders } from "@/lib/cors";
-import { readStore, writeStore } from "@/lib/store";
-import type { RawAd } from "@/lib/types";
+import { readSettings } from "@/lib/settings";
+import { readJson, readStore, writeStore } from "@/lib/store";
+import type { DvfZone, RawAd } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -24,17 +25,19 @@ export async function POST(req: Request) {
   if (!Array.isArray(payload.ads) || payload.ads.length === 0)
     return Response.json({ error: "Aucune annonce reçue" }, { status: 400, headers });
 
-  const store = await readStore();
-  const { added, newDeals } = await ingest(store, payload.ads, payload.complete === true);
+  const [store, settings, zone] = await Promise.all([readStore(), readSettings(), readJson<DvfZone>("dvf-zone.json")]);
+  const { added, newDeals } = ingest(store, payload.ads, payload.complete === true, zone, settings);
   await writeStore(store);
 
   const active = Object.values(store.ads).filter((a) => a.active);
   return Response.json(
     {
       ok: true,
+      ville: settings.city.nom,
       received: payload.ads.length,
       active: active.length,
       added: added.length,
+      removed: Object.values(store.ads).filter((a) => a.removedAt && a.removedAt === store.updatedAt).length,
       deals: active.filter((a) => a.verdict === "Bonne affaire").length,
       newDeals: newDeals.map((a) => ({
         id: a.id,
@@ -47,7 +50,7 @@ export async function POST(req: Request) {
         prixAvecTravaux: a.works ? a.totalPrice : null,
         surface: a.square,
         prixM2Retenu: Math.round(a.totalM2),
-        ecartPct: Math.round(a.totalGap * 1000) / 10,
+        ecartPct: a.totalGap == null ? null : Math.round(a.totalGap * 1000) / 10,
         reference: a.refSource,
         quartier: a.district ?? null,
         dpe: a.dpe ?? null,

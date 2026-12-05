@@ -237,3 +237,45 @@ main { padding: 0 var(--gutter); }
   .topbar nav { display: none; }
   .ad-row { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
 }
+
+/* Onglets */
+.tabs { display: flex; gap: 4px; }
+.tabs button { border: 0; background: none; padding: 7px 12px; border-radius: 999px; color: var(--granit); cursor: pointer; font-size: 0.95rem; }
+.tabs button:hover { color: var(--ardoise); }
+.tabs button.is-on { background: var(--ardoise); color: var(--papier); }
+.hero-hint { margin: 18px 0 0; }
+
+/* Ma recherche */
+.settings { display: grid; gap: 28px; padding: clamp(32px, 5vw, 64px) 0; max-width: 920px; }
+.panel { background: var(--papier); border-radius: var(--r-panel); padding: clamp(20px, 3vw, 32px); }
+.panel h2 { font-family: var(--display); font-weight: 700; font-variation-settings: "wdth" 85; font-size: 1.8rem; letter-spacing: -0.02em; margin: 0 0 8px; }
+.panel-note { color: var(--granit); margin: 0 0 16px; max-width: 70ch; }
+.panel-note strong { color: var(--ardoise); }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px 20px; margin-bottom: 16px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; color: var(--granit); }
+.field-input { display: flex; align-items: center; border: 1px solid var(--trait); border-radius: 10px; background: #fff; overflow: hidden; }
+.field-input input { flex: 1; min-width: 0; border: 0; padding: 10px 12px; font-size: 1.05rem; font-family: var(--display); font-weight: 600; color: var(--ardoise); background: transparent; }
+.field-input em { font-style: normal; padding: 0 12px; color: var(--granit); white-space: nowrap; font-size: 0.85rem; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
+.code { padding: 11px 14px; border: 1px solid var(--trait); border-radius: 10px; background: #fff; min-width: 240px; }
+.btn { border: 0; background: var(--maree); color: #fff; padding: 11px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn-ghost { border: 1px solid var(--trait); background: transparent; padding: 10px 16px; border-radius: 10px; cursor: pointer; }
+.city-combo input { width: 100%; max-width: 480px; padding: 12px 14px; font-size: 1.05rem; border: 2px solid var(--ardoise); border-radius: 12px; background: #fff; }
+.city-combo .suggestions { max-width: 480px; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 2000; background: rgba(31, 42, 51, 0.45); display: grid; place-items: center; padding: 16px; }
+.modal { background: var(--papier); border-radius: var(--r-panel); padding: 28px; width: min(560px, 100%); max-height: 90vh; overflow: auto; box-shadow: 0 24px 64px rgba(31, 42, 51, 0.3); }
+.modal h3 { font-family: var(--display); font-size: 1.5rem; margin: 0 0 12px; line-height: 1.15; }
+.modal ul { padding-left: 20px; color: var(--granit); }
+.modal li { margin-bottom: 6px; }
+.progress { height: 8px; background: var(--trait); border-radius: 8px; overflow: hidden; margin: 8px 0 16px; }
+.progress span { display: block; height: 100%; background: var(--maree); transition: width 0.3s ease; }
+.steps { list-style: none; padding: 0; margin: 0; font-size: 0.92rem; }
+.steps li { padding: 4px 0 4px 24px; position: relative; color: var(--granit); }
+.steps li::before { content: ""; position: absolute; left: 4px; top: 11px; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--trait); }
+.steps li.done { color: var(--ardoise); }
+.steps li.done::before { background: var(--maree); border-color: var(--maree); }
+
+/* Biens vendus */
+.ad-row.is-sold .photo { filter: grayscale(0.6); opacity: 0.85; }
+@media (max-width: 560px) { .tabs button { padding: 6px 9px; font-size: 0.85rem; } .topbar nav.tabs { display: flex; } }

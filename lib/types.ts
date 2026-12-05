@@ -22,7 +22,6 @@ export type RawAd = {
   condition?: string | null; // état général indiqué par Leboncoin
   oldPrice?: number | null;
   images?: string[];
-  section?: string | null; // facultatif : section cadastrale déjà connue
 };
 
 export type Etat = "Récente" | "Ancienne" | "Travaux à prévoir";
@@ -39,27 +38,58 @@ export type Ad = RawAd & {
   kind: Kind;
   etat: Etat;
   mention: string | null;
-  section: string | null;
-  refM2: number;
-  refSource: string;
-  inZone: boolean | null;
-  works: number | null; // coût estimé des travaux
-  totalPrice: number; // prix retenu (avec travaux le cas échéant)
-  m2: number; // prix au m² de l'annonce
-  totalM2: number; // prix au m² retenu
-  gap: number; // écart du prix de l'annonce à la référence
-  totalGap: number; // écart retenu (avec travaux)
-  verdict: Verdict;
+  refM2: number | null; // médiane DVF des maisons comparables autour du bien
+  refN: number; // nombre de ventes derrière cette médiane
+  refSource: string; // ex. « 14 ventes à moins de 1 km »
+  inZone: boolean | null; // dans le rayon de la recherche (null : localisation inconnue)
+  distanceKm: number | null; // distance au centre de la recherche
   duplicateOf: string | null;
+  searchId: string; // recherche (ville) pendant laquelle l'annonce a été relevée
   firstSeen: string;
   lastSeen: string;
   active: boolean;
   removedAt: string | null;
+  removedReason: "Retirée de Leboncoin" | "Ancienne recherche" | null;
+  priceHistory: { date: string; price: number }[];
   hasDetail: boolean;
+  // Évaluation avec les réglages par défaut (sert aux notifications du matin).
+  works: number | null;
+  totalPrice: number;
+  m2: number;
+  totalM2: number;
+  gap: number | null;
+  totalGap: number | null;
+  verdict: Verdict;
 };
 
 export type Store = {
   updatedAt: string | null;
   ads: Record<string, Ad>;
-  sectionCache: Record<string, string | null>;
+};
+
+/** Vente DVF compacte : [date, prix, surface, pièces, terrain, lat, lon, adresse, code commune]. */
+export type Sale = [string, number, number, number | null, number | null, number, number, string, string];
+
+export type DvfZone = {
+  searchId: string;
+  generatedAt: string;
+  latestDate: string | null;
+  center: { lat: number; lon: number };
+  radiusKm: number;
+  communes: Record<string, string>;
+  rows: Sale[];
+};
+
+export type City = { code: string; nom: string; codesPostaux: string[]; departement: string };
+
+export type Settings = {
+  searchId: string;
+  city: City;
+  center: { lat: number; lon: number; source: "mairie" | "centre de la commune" };
+  radiusKm: number;
+  codeHash: string | null; // code de modification (haché)
+  updatedAt: string;
+  notifyPrefs: import("./evaluate").Prefs; // critères utilisés pour les notifications du matin
+  pending: { searchId: string; city: City; center: Settings["center"]; communes: Record<string, string>; startedAt: string } | null;
+  history: { searchId: string; city: string; from: string; to: string }[];
 };

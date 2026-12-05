@@ -1,6 +1,6 @@
 // Collecteur Leboncoin — à exécuter dans un onglet ouvert sur https://www.leboncoin.fr
 // (Leboncoin bloque les accès automatiques depuis un serveur : la collecte passe donc par le navigateur).
-// Il relève les maisons de 90 à 140 m² à Vannes, ouvre les annonces nouvelles ou modifiées pour lire
+// Il relève les maisons de la ville choisie dans « Ma recherche », ouvre les annonces nouvelles ou modifiées pour lire
 // leur texte, puis envoie le tout à l'adresse /api/ingest du site, qui fait l'analyse.
 //
 // Pas de pause par minuterie : Chrome ralentit fortement les minuteries des onglets en arrière-plan.
@@ -9,8 +9,8 @@
 // Usage : coller la fonction ci-dessous dans la console (ou la faire exécuter par la tâche planifiée),
 // puis appeler  await collecter("https://ton-site.vercel.app", "TON_INGEST_TOKEN")
 async function collecter(SITE, TOKEN) {
-  const SEARCH =
-    "https://www.leboncoin.fr/recherche?category=9&locations=Vannes_56000&real_estate_type=1&square=90-140";
+  // La recherche (ville) est réglée sur le site, dans l'onglet « Ma recherche ».
+  const SEARCH = (await (await fetch(`${SITE}/api/settings`)).json()).searchUrl;
   const nextData = async (url) => {
     const html = await (await fetch(url, { credentials: "include" })).text();
     const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);

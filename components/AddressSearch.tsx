@@ -5,14 +5,12 @@ import type { Map as LMap, LayerGroup } from "leaflet";
 import { dateCourte, distance, euros, m2price, median, num } from "@/lib/format";
 
 type Sale = { date: string; prix: number; surface: number; pieces: number | null; terrain: number | null; lat: number; lon: number; adresse: string; commune: string; dist: number; m2: number };
-type DvfFile = { latestDate: string | null; communes: Record<string, string>; rows: [string, number, number, number | null, number | null, number, number, string, string][] };
+type DvfFile = { latestDate: string | null; communes: Record<string, string>; center: { lat: number; lon: number }; radiusKm: number; rows: [string, number, number, number | null, number | null, number, number, string, string][] };
 type Suggestion = { label: string; lat: number; lon: number };
 
 const RADIUS = 1000;
-const VANNES = { lat: 47.6582, lon: -2.7608 };
-
-async function geocode(q: string): Promise<Suggestion[]> {
-  const params = `q=${encodeURIComponent(q)}&limit=6&lat=${VANNES.lat}&lon=${VANNES.lon}`;
+async function geocode(q: string, near: { lat: number; lon: number }): Promise<Suggestion[]> {
+  const params = `q=${encodeURIComponent(q)}&limit=6&lat=${near.lat}&lon=${near.lon}`;
   const urls = [`https://api-adresse.data.gouv.fr/search/?${params}`, `https://data.geopf.fr/geocodage/search?${params}`];
   for (const url of urls) {
     try {
@@ -27,7 +25,7 @@ async function geocode(q: string): Promise<Suggestion[]> {
   throw new Error("geocodage");
 }
 
-export default function AddressSearch() {
+export default function AddressSearch({ center }: { center: { lat: number; lon: number } }) {
   const [dvf, setDvf] = useState<DvfFile | null>(null);
   const [dvfError, setDvfError] = useState(false);
   const [query, setQuery] = useState("");
@@ -44,7 +42,7 @@ export default function AddressSearch() {
   const L = useRef<typeof import("leaflet") | null>(null);
 
   useEffect(() => {
-    fetch("/data/dvf-maisons.json")
+    fetch("/api/dvf")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then(setDvf)
       .catch(() => setDvfError(true));
@@ -57,7 +55,7 @@ export default function AddressSearch() {
       return;
     }
     const t = setTimeout(() => {
-      geocode(query)
+      geocode(query, center)
         .then((s) => {
           setSuggestions(s);
           setGeoError(false);
@@ -105,7 +103,7 @@ export default function AddressSearch() {
       L.current = leaflet;
       map.current = leaflet
         .map(mapEl.current, { scrollWheelZoom: false, zoomControl: true })
-        .setView([VANNES.lat, VANNES.lon], 13);
+        .setView([center.lat, center.lon], 13);
       leaflet
         // Fond de carte « Plan IGN » de la Géoplateforme : gratuit et sans clé.
         .tileLayer(
@@ -173,7 +171,7 @@ export default function AddressSearch() {
                 e.preventDefault();
                 if (suggestions[0]) choose(suggestions[0]);
                 else if (query.trim().length >= 4)
-                  geocode(query)
+                  geocode(query, center)
                     .then((s) => s[0] && choose(s[0]))
                     .catch(() => setGeoError(true));
               }}
@@ -213,7 +211,7 @@ export default function AddressSearch() {
           </div>
         </form>
 
-        {dvfError && <p className="error">Les ventes DVF n’ont pas pu être chargées. Elles se téléchargent à chaque déploiement du site.</p>}
+        {dvfError && <p className="error">Les ventes DVF ne sont pas encore téléchargées pour cette recherche. Lance le téléchargement depuis l’onglet « Ma recherche ».</p>}
         {!place && !dvfError && (
           <p className="hint">
             Tape une adresse : tu verras les maisons vendues à moins de 1 km, avec leur prix réel, leur surface et leur date de vente.

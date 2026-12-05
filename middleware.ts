@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // (fenêtre du navigateur). Sans cette variable, il est ouvert à tous.
 // Les deux adresses utilisées par la veille quotidienne restent protégées par leur propre jeton.
 export const config = {
-  matcher: ["/((?!api/ingest|api/known|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!api/ingest|api/known|api/settings|_next/static|_next/image|favicon.ico).*)"],
 };
 
 export function middleware(req: NextRequest) {

@@ -9,7 +9,8 @@ export type AdView = Omit<Ad, "body">;
 const isSafe = (u?: string | null) => Boolean(u && /^https:\/\//.test(u));
 
 /** Jauge de marée : où se situe le prix retenu par rapport à la référence du quartier (trait central). */
-export function Gauge({ gap, label }: { gap: number; label?: string }) {
+export function Gauge({ gap, label }: { gap: number | null; label?: string }) {
+  if (gap == null) return null;
   const clamped = Math.max(-0.5, Math.min(0.5, gap));
   const left = 50 + clamped * 100;
   return (
@@ -20,7 +21,8 @@ export function Gauge({ gap, label }: { gap: number; label?: string }) {
   );
 }
 
-export function Gap({ gap, big }: { gap: number; big?: boolean }) {
+export function Gap({ gap, big }: { gap: number | null; big?: boolean }) {
+  if (gap == null) return <span className="gap">—</span>;
   return <span className={`gap ${gap < 0 ? "is-below" : "is-above"} ${big ? "gap-big" : ""}`}>{pct(gap)}</span>;
 }
 
@@ -140,7 +142,12 @@ function Where({ ad }: { ad: AdView }) {
         : "localisation imprécise";
   return (
     <p className="where">
-      {where} <span className="muted">({precision}{ad.inZone === false ? ", hors de tes sections" : ""})</span>
+      {where}{" "}
+      <span className="muted">
+        ({precision}
+        {ad.distanceKm != null ? `, à ${String(Math.round(ad.distanceKm * 10) / 10).replace(".", ",")} km du centre` : ""}
+        {ad.inZone === false ? ", hors du rayon" : ""})
+      </span>
     </p>
   );
 }
@@ -158,7 +165,7 @@ export function TopCard({ ad, rank, hero }: { ad: AdView; rank: number; hero?: b
         <div className="top-gap">
           <Gap gap={ad.totalGap} big={hero} />
           <span className="muted small">
-            par rapport à {m2price(ad.refM2)}, {refLabel(ad.refSource)}
+            par rapport à {m2price(ad.refM2)}, médiane de {ad.refSource}
           </span>
         </div>
         <Gauge gap={ad.totalGap} />
@@ -210,13 +217,6 @@ export function LatestCard({ ad }: { ad: AdView }) {
   );
 }
 
-/** « Section CT » → « médiane de la section CT » ; « Quartier Gare » → « médiane du quartier Gare »… */
-export function refLabel(src: string) {
-  if (src.startsWith("Section ")) return `médiane de la section ${src.slice(8)}`;
-  if (src.startsWith("Quartier ")) return `médiane du quartier ${src.slice(9)}`;
-  return "médiane de toute la zone";
-}
-
 export const slug = (s: string) =>
   s
     .toLowerCase()
@@ -244,6 +244,7 @@ export function AdRow({ ad }: { ad: AdView }) {
       <div className="ad-row-price">
         <Prices ad={ad} />
         <span className="muted small">{m2price(ad.totalM2)} retenus</span>
+        {ad.refM2 ? <span className="muted small">réf. {m2price(ad.refM2)}</span> : null}
       </div>
       <div className="ad-row-gap">
         {ad.kind === "Revente" ? (
