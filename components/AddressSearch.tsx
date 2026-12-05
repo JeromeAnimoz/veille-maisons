@@ -157,17 +157,7 @@ export default function AddressSearch() {
   return (
     <div className="search">
       <div className="search-panel">
-        <form
-          className="search-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (suggestions[0]) choose(suggestions[0]);
-            else if (query.trim().length >= 4)
-              geocode(query)
-                .then((s) => s[0] && choose(s[0]))
-                .catch(() => setGeoError(true));
-          }}
-        >
+        <form className="search-form" onSubmit={(e) => e.preventDefault()}>
           <label htmlFor="adresse-input">Adresse du bien</label>
           <div className="combo">
             <input
@@ -177,6 +167,16 @@ export default function AddressSearch() {
               placeholder="Ex. 12 rue de l’Hermine, Vannes"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                // Entrée choisit la première adresse proposée (le formulaire n'a pas de bouton d'envoi).
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                if (suggestions[0]) choose(suggestions[0]);
+                else if (query.trim().length >= 4)
+                  geocode(query)
+                    .then((s) => s[0] && choose(s[0]))
+                    .catch(() => setGeoError(true));
+              }}
               aria-autocomplete="list"
               aria-controls="adresse-suggestions"
             />
