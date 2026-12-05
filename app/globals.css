@@ -62,8 +62,9 @@ main { padding: 0 var(--gutter); }
 }
 .hero h1 {
   font-family: var(--display); font-weight: 700; font-stretch: 80%; font-variation-settings: "wdth" 80;
-  font-size: clamp(2.6rem, 6vw, 4.6rem); line-height: 0.98; letter-spacing: -0.025em; margin: 0 0 24px; max-width: 13ch;
+  font-size: clamp(2.6rem, 6vw, 4.6rem); line-height: 0.98; letter-spacing: -0.025em; margin: 0 0 14px; max-width: 15ch;
 }
+.hero-count { margin: 0 0 24px; font-family: var(--display); font-weight: 600; font-size: clamp(1.15rem, 2vw, 1.45rem); color: var(--maree); }
 .lede { font-size: 1.125rem; max-width: 52ch; margin: 0 0 32px; }
 .lede strong { white-space: nowrap; }
 .pulse { display: flex; gap: clamp(20px, 4vw, 48px); margin: 0; padding-top: 20px; border-top: 2px solid var(--ardoise); flex-wrap: wrap; }
@@ -214,6 +215,21 @@ main { padding: 0 var(--gutter); }
 .check { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; }
 .check input { width: 18px; height: 18px; accent-color: var(--maree); }
 .bien-liste { list-style: none; margin: 0; padding: 0; }
+/* En-tête de tri, aligné sur les colonnes de la liste */
+.tri {
+  display: grid; grid-template-columns: 132px minmax(0, 1fr) minmax(240px, 290px) 180px; gap: 20px; align-items: end;
+  padding: 10px 0; border-bottom: 2px solid var(--ardoise); margin-top: 8px;
+}
+.tri-label { font-size: 0.82rem; color: var(--granit); }
+.tri-col { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.tri-btn {
+  display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px 0; cursor: pointer;
+  font: inherit; font-size: 0.9rem; color: var(--granit);
+}
+.tri-btn:hover { color: var(--ardoise); }
+.tri-btn.is-on { color: var(--ardoise); font-weight: 600; }
+.tri-arrow { font-size: 0.85rem; opacity: 0.55; }
+.tri-btn.is-on .tri-arrow { opacity: 1; color: var(--maree); }
 .bien-ligne {
   display: grid; grid-template-columns: 132px minmax(0, 1fr) minmax(240px, 290px) 180px; gap: 20px; align-items: start;
   padding: 18px 0; border-bottom: 1px solid var(--trait);
@@ -241,6 +257,7 @@ main { padding: 0 var(--gutter); }
   .search-map, .search-loading { position: relative; top: 0; height: 420px; order: -1; }
   .bien-ligne { grid-template-columns: 104px minmax(0, 1fr); }
   .bien-ligne-price, .bien-ligne-gap { grid-column: 2; }
+  .tri { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
   .updated { margin-left: 0; width: 100%; }
 }
 @media (max-width: 560px) {

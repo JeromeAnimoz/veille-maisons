@@ -20,6 +20,33 @@ type Zone = { latestDate: string | null; communes: Record<string, string>; rows:
 const ETATS = ["Tous", "Récente", "Sans travaux", "Travaux à prévoir", "Travaux supposés"] as const;
 const VERDICTS = ["Bonne affaire", "Sous le marché", "Prix de marché", "Au-dessus du marché"] as const;
 
+// Tri de « Toutes les annonces » : par défaut, les plus sous le marché d'abord.
+type SortKey = "ecart" | "surface" | "prix" | "total";
+type Sort = { key: SortKey; dir: 1 | -1 };
+const sortValue: Record<SortKey, (a: AdView) => number | null> = {
+  ecart: (a) => a.totalGap ?? null,
+  surface: (a) => a.square,
+  prix: (a) => a.price,
+  total: (a) => a.totalPrice ?? a.price,
+};
+
+function SortButton({ k, label, sort, setSort }: { k: SortKey; label: string; sort: Sort; setSort: (s: Sort) => void }) {
+  const on = sort.key === k;
+  return (
+    <button
+      type="button"
+      className={`tri-btn ${on ? "is-on" : ""}`}
+      onClick={() => setSort(on ? { key: k, dir: sort.dir === 1 ? -1 : 1 } : { key: k, dir: 1 })}
+      aria-label={`Trier par ${label.toLowerCase()}${on ? (sort.dir === 1 ? ", croissant" : ", décroissant") : ""}`}
+    >
+      {label}
+      <span aria-hidden className="tri-arrow">
+        {on ? (sort.dir === 1 ? "↑" : "↓") : "↕"}
+      </span>
+    </button>
+  );
+}
+
 export default function Dashboard({ ads: rawAds, updatedAt, settings }: Props) {
   const { prefs, setPrefs } = usePrefs();
   const [tab, setTab] = useState<Tab>("tableau");
@@ -84,13 +111,21 @@ export default function Dashboard({ ads: rawAds, updatedAt, settings }: Props) {
   const [etat, setEtat] = useState<(typeof ETATS)[number]>("Tous");
   const [zoneOnly, setZoneOnly] = useState(false);
   const [showOthers, setShowOthers] = useState(false);
+  const [sort, setSort] = useState<Sort>({ key: "ecart", dir: 1 });
   const list = useMemo(() => {
     let rows = showOthers ? active : comparable;
     if (!showOthers) rows = rows.filter((a) => verdicts.includes(a.verdict));
     if (etat !== "Tous") rows = rows.filter((a) => a.etat === etat);
     if (zoneOnly) rows = rows.filter((a) => a.inZone === true);
-    return [...rows].sort((a, b) => (a.totalGap ?? 9) - (b.totalGap ?? 9));
-  }, [active, comparable, verdicts, etat, zoneOnly, showOthers]);
+    const value = sortValue[sort.key];
+    // Les annonces sans valeur (ex. pas de référence de marché) restent en fin de liste.
+    return [...rows].sort((a, b) => {
+      const va = value(a);
+      const vb = value(b);
+      if (va == null || vb == null) return va == null ? (vb == null ? 0 : 1) : -1;
+      return (va - vb) * sort.dir;
+    });
+  }, [active, comparable, verdicts, etat, zoneOnly, showOthers, sort]);
 
   const [hero, ...rest] = deals;
   const toggle = (v: string) => setVerdicts((cur) => (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]));
@@ -143,11 +178,12 @@ export default function Dashboard({ ads: rawAds, updatedAt, settings }: Props) {
           <>
             <section className="hero" aria-labelledby="hero-title">
               <div className="hero-text">
-                <h1 id="hero-title">
+                <h1 id="hero-title">Trouvez le bien de vos rêves au juste prix</h1>
+                <p className="hero-count">
                   {deals.length === 0
                     ? "Aucune maison sous le prix du marché pour l’instant"
-                    : `${deals.length} maison${deals.length > 1 ? "s" : ""} affichée${deals.length > 1 ? "s" : ""} sous le prix du marché`}
-                </h1>
+                    : `${deals.length} maison${deals.length > 1 ? "s" : ""} sous le prix du marché en ce moment`}
+                </p>
                 <p className="lede">
                   Maisons {surfaceLabel} à {settings.city.nom}, comparées aux ventes réelles autour de chaque bien.
                   {market?.median ? (
@@ -233,7 +269,7 @@ export default function Dashboard({ ads: rawAds, updatedAt, settings }: Props) {
 
             <section id="adresse" className="block" aria-labelledby="addr-title">
               <div className="block-head">
-                <h2 id="addr-title">Ventes autour d’une adresse</h2>
+                <h2 id="addr-title">Historique des ventes sur le secteur</h2>
                 <p>Les maisons vendues jusqu’à 1 km (rayon réglable) autour d’une adresse de la zone de recherche (source DVF).</p>
               </div>
               <AddressSearch center={settings.center} />
@@ -271,6 +307,19 @@ export default function Dashboard({ ads: rawAds, updatedAt, settings }: Props) {
                   <input type="checkbox" checked={showOthers} onChange={(e) => setShowOthers(e.target.checked)} /> Inclure constructeurs, viagers et
                   doublons
                 </label>
+              </div>
+              <div className="tri" role="group" aria-label="Trier les annonces">
+                <span className="tri-label">Trier par</span>
+                <span className="tri-col tri-col-main">
+                  <SortButton k="surface" label="Surface" sort={sort} setSort={setSort} />
+                </span>
+                <span className="tri-col tri-col-price">
+                  <SortButton k="prix" label="Prix de l’annonce" sort={sort} setSort={setSort} />
+                  <SortButton k="total" label="Prix après travaux" sort={sort} setSort={setSort} />
+                </span>
+                <span className="tri-col tri-col-gap">
+                  <SortButton k="ecart" label="Écart au marché" sort={sort} setSort={setSort} />
+                </span>
               </div>
               <ul className="bien-liste">
                 {list.map((ad) => (
