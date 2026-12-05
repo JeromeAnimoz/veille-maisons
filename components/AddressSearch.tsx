@@ -1,0 +1,275 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Map as LMap, LayerGroup } from "leaflet";
+import { dateCourte, distance, euros, m2price, median, num } from "@/lib/format";
+
+type Sale = { date: string; prix: number; surface: number; pieces: number | null; terrain: number | null; lat: number; lon: number; adresse: string; commune: string; dist: number; m2: number };
+type DvfFile = { latestDate: string | null; communes: Record<string, string>; rows: [string, number, number, number | null, number | null, number, number, string, string][] };
+type Suggestion = { label: string; lat: number; lon: number };
+
+const RADIUS = 1000;
+const VANNES = { lat: 47.6582, lon: -2.7608 };
+
+async function geocode(q: string): Promise<Suggestion[]> {
+  const params = `q=${encodeURIComponent(q)}&limit=6&lat=${VANNES.lat}&lon=${VANNES.lon}`;
+  const urls = [`https://api-adresse.data.gouv.fr/search/?${params}`, `https://data.geopf.fr/geocodage/search?${params}`];
+  for (const url of urls) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const json = (await res.json()) as { features: { properties: { label: string }; geometry: { coordinates: [number, number] } }[] };
+      return json.features.map((f) => ({ label: f.properties.label, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
+    } catch {
+      /* on essaie le service suivant */
+    }
+  }
+  throw new Error("geocodage");
+}
+
+export default function AddressSearch() {
+  const [dvf, setDvf] = useState<DvfFile | null>(null);
+  const [dvfError, setDvfError] = useState(false);
+  const [query, setQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [geoError, setGeoError] = useState(false);
+  const [place, setPlace] = useState<Suggestion | null>(null);
+  const [months, setMonths] = useState(24);
+  const [minSurface, setMinSurface] = useState("");
+  const [maxSurface, setMaxSurface] = useState("");
+  const [hovered, setHovered] = useState<number | null>(null);
+  const mapEl = useRef<HTMLDivElement>(null);
+  const map = useRef<LMap | null>(null);
+  const layer = useRef<LayerGroup | null>(null);
+  const L = useRef<typeof import("leaflet") | null>(null);
+
+  useEffect(() => {
+    fetch("/data/dvf-maisons.json")
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then(setDvf)
+      .catch(() => setDvfError(true));
+  }, []);
+
+  // Suggestions d'adresses pendant la saisie
+  useEffect(() => {
+    if (query.trim().length < 4 || query === place?.label) {
+      setSuggestions([]);
+      return;
+    }
+    const t = setTimeout(() => {
+      geocode(query)
+        .then((s) => {
+          setSuggestions(s);
+          setGeoError(false);
+        })
+        .catch(() => setGeoError(true));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [query, place]);
+
+  const sales: Sale[] = useMemo(() => {
+    if (!dvf || !place) return [];
+    const since = new Date();
+    since.setMonth(since.getMonth() - months);
+    const iso = since.toISOString().slice(0, 10);
+    const min = Number(minSurface) || 0;
+    const max = Number(maxSurface) || Infinity;
+    return dvf.rows
+      .filter((r) => r[0] >= iso && r[2] >= min && r[2] <= max)
+      .map(([date, prix, surface, pieces, terrain, lat, lon, adresse, commune]) => ({
+        date, prix, surface, pieces, terrain, lat, lon, adresse,
+        commune: dvf.communes[commune] ?? commune,
+        dist: distance(place.lat, place.lon, lat, lon),
+        m2: prix / surface,
+      }))
+      .filter((s) => s.dist <= RADIUS)
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [dvf, place, months, minSurface, maxSurface]);
+
+  const typical = sales.filter((s) => s.m2 >= 1500 && s.m2 <= 9000);
+  const stats = {
+    n: sales.length,
+    m2: median(typical.map((s) => s.m2)),
+    prix: median(sales.map((s) => s.prix)),
+    surface: median(sales.map((s) => s.surface)),
+  };
+
+  // Carte (Leaflet est chargé seulement côté navigateur)
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!mapEl.current || map.current) return;
+      const leaflet = await import("leaflet");
+      if (cancelled || !mapEl.current) return;
+      L.current = leaflet;
+      map.current = leaflet
+        .map(mapEl.current, { scrollWheelZoom: false, zoomControl: true })
+        .setView([VANNES.lat, VANNES.lon], 13);
+      leaflet
+        .tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+          maxZoom: 19,
+        })
+        .addTo(map.current);
+      layer.current = leaflet.layerGroup().addTo(map.current);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const leaflet = L.current;
+    if (!leaflet || !map.current || !layer.current) return;
+    layer.current.clearLayers();
+    if (!place) return;
+    leaflet.circle([place.lat, place.lon], { radius: RADIUS, color: "#1E6B66", weight: 1.5, fillOpacity: 0.05 }).addTo(layer.current);
+    leaflet.circleMarker([place.lat, place.lon], { radius: 7, color: "#1F2A33", fillColor: "#1F2A33", fillOpacity: 1 }).addTo(layer.current);
+    sales.forEach((s, i) => {
+      const below = stats.m2 != null && s.m2 < stats.m2;
+      leaflet
+        .circleMarker([s.lat, s.lon], {
+          radius: i === hovered ? 9 : 6,
+          weight: i === hovered ? 3 : 1,
+          color: "#ffffff",
+          fillColor: below ? "#1E6B66" : "#8E3B46",
+          fillOpacity: 0.9,
+        })
+        .bindTooltip(`${s.adresse}, ${s.commune} — ${euros(s.prix)}, ${num(s.surface)} m², ${dateCourte(s.date)}`)
+        .on("mouseover", () => setHovered(i))
+        .addTo(layer.current!);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place, sales, hovered]);
+
+  useEffect(() => {
+    if (place && map.current) map.current.flyTo([place.lat, place.lon], 15, { duration: 0.6 });
+  }, [place]);
+
+  const choose = (s: Suggestion) => {
+    setPlace(s);
+    setQuery(s.label);
+    setSuggestions([]);
+  };
+
+  return (
+    <div className="search">
+      <div className="search-panel">
+        <form
+          className="search-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (suggestions[0]) choose(suggestions[0]);
+          }}
+        >
+          <label htmlFor="adresse-input">Adresse du bien</label>
+          <div className="combo">
+            <input
+              id="adresse-input"
+              type="search"
+              autoComplete="off"
+              placeholder="Ex. 12 rue de l’Hermine, Vannes"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-autocomplete="list"
+              aria-controls="adresse-suggestions"
+            />
+            {suggestions.length > 0 && (
+              <ul id="adresse-suggestions" className="suggestions" role="listbox">
+                {suggestions.map((s) => (
+                  <li key={s.label} role="option" aria-selected={false}>
+                    <button type="button" onClick={() => choose(s)}>
+                      {s.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {geoError && <p className="error">Le service d’adresses ne répond pas. Réessaie dans un instant.</p>}
+          <div className="filters">
+            <label>
+              Période
+              <select value={months} onChange={(e) => setMonths(Number(e.target.value))}>
+                <option value={12}>12 derniers mois</option>
+                <option value={24}>24 derniers mois</option>
+                <option value={36}>36 derniers mois</option>
+              </select>
+            </label>
+            <label>
+              Surface min.
+              <input inputMode="numeric" value={minSurface} onChange={(e) => setMinSurface(e.target.value.replace(/\D/g, ""))} placeholder="m²" />
+            </label>
+            <label>
+              Surface max.
+              <input inputMode="numeric" value={maxSurface} onChange={(e) => setMaxSurface(e.target.value.replace(/\D/g, ""))} placeholder="m²" />
+            </label>
+          </div>
+        </form>
+
+        {dvfError && <p className="error">Les ventes DVF n’ont pas pu être chargées. Elles se téléchargent à chaque déploiement du site.</p>}
+        {!place && !dvfError && (
+          <p className="hint">
+            Tape une adresse : tu verras les maisons vendues à moins de 1 km, avec leur prix réel, leur surface et leur date de vente.
+            {dvf?.latestDate ? ` Données DVF jusqu’au ${dateCourte(dvf.latestDate)}.` : ""}
+          </p>
+        )}
+
+        {place && (
+          <>
+            <dl className="search-stats">
+              <div>
+                <dt>Ventes à moins de 1 km</dt>
+                <dd>{stats.n}</dd>
+              </div>
+              <div>
+                <dt>Prix médian au m²</dt>
+                <dd>{m2price(stats.m2)}</dd>
+              </div>
+              <div>
+                <dt>Prix médian</dt>
+                <dd>{euros(stats.prix)}</dd>
+              </div>
+              <div>
+                <dt>Surface médiane</dt>
+                <dd>{stats.surface ? `${num(stats.surface)} m²` : "—"}</dd>
+              </div>
+            </dl>
+            {stats.n === 0 ? (
+              <p className="hint">Aucune vente de maison dans ce rayon sur la période. Élargis la période ou retire les filtres de surface.</p>
+            ) : (
+              <ol className="sales">
+                {sales.map((s, i) => (
+                  <li
+                    key={`${s.date}${s.adresse}${s.prix}`}
+                    className={i === hovered ? "is-hovered" : undefined}
+                    onMouseEnter={() => setHovered(i)}
+                    onMouseLeave={() => setHovered(null)}
+                  >
+                    <div>
+                      <p className="sale-addr">
+                        {s.adresse || "Adresse non renseignée"}, {s.commune}
+                      </p>
+                      <p className="muted small">
+                        Vendue le {dateCourte(s.date)}, à {num(Math.round(s.dist / 10) * 10)} m
+                      </p>
+                    </div>
+                    <div className="sale-figs">
+                      <strong>{euros(s.prix)}</strong>
+                      <span>
+                        {num(s.surface)} m²{s.pieces ? `, ${s.pieces} p.` : ""}
+                        {s.terrain ? `, terrain ${num(s.terrain)} m²` : ""}
+                      </span>
+                      <span className={stats.m2 && s.m2 < stats.m2 ? "below" : "above"}>{m2price(s.m2)}</span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </>
+        )}
+      </div>
+      <div className="search-map" ref={mapEl} aria-label="Carte des ventes autour de l’adresse" />
+    </div>
+  );
+}

@@ -1,0 +1,384 @@
+{
+ "zoneMedian": 4152,
+ "nVentes": 443,
+ "sections": {
+  "AK": {
+   "n": 2,
+   "median": 2944
+  },
+  "AL": {
+   "n": 3,
+   "median": 4176
+  },
+  "AM": {
+   "n": 10,
+   "median": 4113
+  },
+  "AN": {
+   "n": 12,
+   "median": 3802
+  },
+  "AO": {
+   "n": 13,
+   "median": 4413
+  },
+  "AP": {
+   "n": 18,
+   "median": 4139
+  },
+  "AW": {
+   "n": 10,
+   "median": 3505
+  },
+  "AX": {
+   "n": 6,
+   "median": 3216
+  },
+  "AY": {
+   "n": 23,
+   "median": 3833
+  },
+  "AZ": {
+   "n": 22,
+   "median": 3968
+  },
+  "BL": {
+   "n": 22,
+   "median": 4160
+  },
+  "BM": {
+   "n": 6,
+   "median": 4085
+  },
+  "BN": {
+   "n": 12,
+   "median": 4700
+  },
+  "BO": {
+   "n": 3,
+   "median": 2857
+  },
+  "BP": {
+   "n": 5,
+   "median": 6071
+  },
+  "BR": {
+   "n": 1,
+   "median": 3478
+  },
+  "BT": {
+   "n": 14,
+   "median": 5671
+  },
+  "BV": {
+   "n": 7,
+   "median": 5255
+  },
+  "BW": {
+   "n": 8,
+   "median": 4433
+  },
+  "BX": {
+   "n": 8,
+   "median": 4783
+  },
+  "BY": {
+   "n": 5,
+   "median": 5652
+  },
+  "CK": {
+   "n": 17,
+   "median": 3456
+  },
+  "CN": {
+   "n": 16,
+   "median": 4890
+  },
+  "CP": {
+   "n": 1,
+   "median": 3153
+  },
+  "CR": {
+   "n": 29,
+   "median": 4100
+  },
+  "CS": {
+   "n": 14,
+   "median": 4035
+  },
+  "CT": {
+   "n": 13,
+   "median": 4846
+  },
+  "CV": {
+   "n": 21,
+   "median": 4845
+  },
+  "CW": {
+   "n": 11,
+   "median": 4091
+  },
+  "CX": {
+   "n": 7,
+   "median": 3755
+  },
+  "DI": {
+   "n": 15,
+   "median": 3492
+  },
+  "DK": {
+   "n": 16,
+   "median": 5083
+  },
+  "DL": {
+   "n": 17,
+   "median": 3053
+  },
+  "EA": {
+   "n": 7,
+   "median": 4959
+  },
+  "EB": {
+   "n": 1,
+   "median": 4481
+  },
+  "EC": {
+   "n": 13,
+   "median": 4669
+  },
+  "ED": {
+   "n": 9,
+   "median": 4338
+  },
+  "EE": {
+   "n": 16,
+   "median": 4144
+  },
+  "EH": {
+   "n": 9,
+   "median": 3974
+  },
+  "EI": {
+   "n": 1,
+   "median": 5503
+  }
+ },
+ "districts": {
+  "Centre-ville - Le Port": {
+   "sections": [
+    "BO",
+    "BP",
+    "BR",
+    "BS",
+    "BY"
+   ],
+   "median": 5432
+  },
+  "Vannes Centre": {
+   "sections": [
+    "BO",
+    "BP",
+    "BR",
+    "BS",
+    "BY"
+   ],
+   "median": 5432
+  },
+  "Albert 1er": {
+   "sections": [
+    "BT",
+    "BV",
+    "CS"
+   ],
+   "median": 5044
+  },
+  "Albert 1er - Mme. Molé": {
+   "sections": [
+    "BT",
+    "BV",
+    "CS"
+   ],
+   "median": 5044
+  },
+  "Madeleine": {
+   "sections": [
+    "CV",
+    "CW"
+   ],
+   "median": 4453
+  },
+  "La Madeleine": {
+   "sections": [
+    "CV",
+    "CW"
+   ],
+   "median": 4453
+  },
+  "Ouest": {
+   "sections": [
+    "DI",
+    "DK",
+    "DL",
+    "CX",
+    "EI"
+   ],
+   "median": 3493
+  },
+  "Vannes-Ouest": {
+   "sections": [
+    "DI",
+    "DK",
+    "DL",
+    "CX",
+    "EI"
+   ],
+   "median": 3493
+  },
+  "Gare": {
+   "sections": [
+    "AN",
+    "AO",
+    "AY",
+    "AP",
+    "AM"
+   ],
+   "median": 4087
+  },
+  "Gare - Hôpital": {
+   "sections": [
+    "AN",
+    "AO",
+    "AY",
+    "AP",
+    "AM"
+   ],
+   "median": 4087
+  },
+  "Saint Guen": {
+   "sections": [
+    "AW",
+    "AX",
+    "AL",
+    "AK"
+   ],
+   "median": 3250
+  },
+  "Beaupré - La Lande": {
+   "sections": [
+    "AZ",
+    "BL",
+    "BM"
+   ],
+   "median": 4006
+  },
+  "Sud - Tohanic": {
+   "sections": [
+    "EA",
+    "EB",
+    "EC",
+    "ED",
+    "EE",
+    "EH",
+    "BN"
+   ],
+   "median": 4350
+  },
+  "Vannes Sud - Tohanic": {
+   "sections": [
+    "EA",
+    "EB",
+    "EC",
+    "ED",
+    "EE",
+    "EH",
+    "BN"
+   ],
+   "median": 4350
+  },
+  "Cliscouet - Conleau": {
+   "sections": [
+    "CN",
+    "CR"
+   ],
+   "median": 4226
+  },
+  "Conleau": {
+   "sections": [
+    "CN",
+    "CR"
+   ],
+   "median": 4226
+  },
+  "Kercado": {
+   "sections": [
+    "CO",
+    "CP",
+    "CT",
+    "CK"
+   ],
+   "median": 3830
+  },
+  "Rive Gauche": {
+   "sections": [
+    "BW",
+    "BX",
+    "CD"
+   ],
+   "median": 4589
+  },
+  "Rive Droite": {
+   "sections": [
+    "BW",
+    "BX",
+    "CD"
+   ],
+   "median": 4589
+  }
+ },
+ "zoneSections": [
+  "AK",
+  "AL",
+  "AM",
+  "AN",
+  "AO",
+  "AP",
+  "AW",
+  "AX",
+  "AY",
+  "AZ",
+  "BL",
+  "BM",
+  "BN",
+  "BO",
+  "BP",
+  "BR",
+  "BS",
+  "BT",
+  "BV",
+  "BW",
+  "BX",
+  "BY",
+  "CD",
+  "CK",
+  "CN",
+  "CO",
+  "CP",
+  "CR",
+  "CS",
+  "CT",
+  "CV",
+  "CW",
+  "CX",
+  "DI",
+  "DK",
+  "DL",
+  "EA",
+  "EB",
+  "EC",
+  "ED",
+  "EE",
+  "EH",
+  "EI"
+ ],
+ "medianLast24m": 4110
+}
