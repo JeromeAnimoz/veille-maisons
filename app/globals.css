@@ -113,12 +113,18 @@ main { padding: 0 var(--gutter); }
 .top-card.is-hero .top-gap .gap { font-size: clamp(3rem, 6vw, 4.5rem); line-height: 0.9; }
 .top-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 40px 28px; }
 .top-body { display: flex; flex-direction: column; gap: 6px; }
-.prices { display: flex; flex-direction: column; gap: 2px; }
-.price-main { font-family: var(--display); font-weight: 600; font-size: 1.45rem; line-height: 1.15; }
-.prices-lg .price-main { font-size: 2rem; }
-.price-works { font-size: 0.92rem; }
-.price-works strong { font-family: var(--display); font-size: 1.05rem; }
-.price-drop { font-size: 0.85rem; color: var(--maree); }
+.prices { display: flex; flex-direction: column; gap: 8px; }
+.price-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; margin: 0; }
+.price-pair > div + div { border-left: 1px solid var(--trait); padding-left: 16px; }
+.price-pair dt { font-size: 0.8rem; color: var(--granit); }
+.price-pair dd { margin: 0; font-family: var(--display); font-weight: 600; font-size: 1.35rem; line-height: 1.15; white-space: nowrap; }
+.prices-lg .price-pair dd { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+.price-note { margin: 2px 0 0; font-size: 0.8rem; color: var(--granit); }
+.price-drop { margin: 0; font-size: 0.85rem; color: var(--maree); }
+.market-gap { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+.market-gap p { margin: 0; }
+.market-gap .gap { font-size: 0.95rem; }
+.market-gap .gauge { max-width: 220px; }
 .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.9rem; color: var(--granit); }
 .facts li.warn { color: var(--bordeaux); }
@@ -205,16 +211,16 @@ main { padding: 0 var(--gutter); }
 .check input { width: 18px; height: 18px; accent-color: var(--maree); }
 .ad-list { list-style: none; margin: 0; padding: 0; }
 .ad-row {
-  display: grid; grid-template-columns: 132px minmax(0, 1fr) minmax(170px, 230px) 150px; gap: 20px; align-items: start;
+  display: grid; grid-template-columns: 132px minmax(0, 1fr) minmax(240px, 290px) 180px; gap: 20px; align-items: start;
   padding: 18px 0; border-bottom: 1px solid var(--trait);
 }
 .ad-row-photo .photo { border-radius: 10px; }
 .ad-row-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ad-row-title { font-weight: 600; text-decoration: none; }
 .ad-row-title:hover { text-decoration: underline; }
-.ad-row-price .price-main { font-size: 1.2rem; }
+.ad-row-price .price-pair dd { font-size: 1.1rem; }
 .ad-row-gap { display: flex; flex-direction: column; gap: 2px; }
-.ad-row-gap .gap { font-size: 1.5rem; }
+.ad-row-gap { gap: 6px; }
 
 .footer { padding: 32px var(--gutter) 56px; border-top: 1px solid var(--trait); color: var(--granit); }
 .footer details { max-width: 80ch; }
@@ -279,3 +285,10 @@ main { padding: 0 var(--gutter); }
 /* Biens vendus */
 .ad-row.is-sold .photo { filter: grayscale(0.6); opacity: 0.85; }
 @media (max-width: 560px) { .tabs button { padding: 6px 9px; font-size: 0.85rem; } .topbar nav.tabs { display: flex; } }
+
+/* Ma recherche : validation des critères */
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 4px; }
+.form-status { font-size: 0.88rem; color: var(--granit); margin: 0; }
+.form-status.is-ok { color: var(--maree); }
+.form-status.is-error { color: var(--bordeaux); }
+.form-status.is-pending { color: var(--ardoise); }

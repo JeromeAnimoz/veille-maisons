@@ -86,20 +86,46 @@ export function Carousel({ ad }: { ad: AdView }) {
   );
 }
 
-export function Prices({ ad, size = "md" }: { ad: AdView; size?: "md" | "lg" }) {
+/** Les deux prix d'une maison : celui de l'annonce et l'estimation une fois les travaux faits. */
+export function Prices({ ad, size = "md", withGap = true }: { ad: AdView; size?: "md" | "lg"; withGap?: boolean }) {
+  const works = ad.works ?? 0;
   return (
     <div className={`prices prices-${size}`}>
-      <div className="price-main">{euros(ad.price)}</div>
-      {ad.works ? (
-        <div className="price-works">
-          <strong>{euros(ad.totalPrice)}</strong> avec travaux estimés ({euros(ad.works)})
+      <dl className="price-pair">
+        <div>
+          <dt>Prix de l’annonce</dt>
+          <dd>{euros(ad.price)}</dd>
         </div>
-      ) : null}
+        <div>
+          <dt>Estimation après travaux</dt>
+          <dd>{euros(works ? ad.totalPrice : ad.price)}</dd>
+          <p className="price-note">{works ? `dont ${euros(works)} de travaux` : "pas de travaux mentionnés"}</p>
+        </div>
+      </dl>
+      {withGap ? <MarketGap ad={ad} /> : null}
       {ad.oldPrice ? (
-        <div className="price-drop">
+        <p className="price-drop">
           Baissé de {pct(ad.price / ad.oldPrice - 1).replace("−", "")}, était {euros(ad.oldPrice)}
-        </div>
+        </p>
       ) : null}
+    </div>
+  );
+}
+
+/** Écart au prix du marché, en petit, sous les prix. */
+export function MarketGap({ ad }: { ad: AdView }) {
+  if (ad.kind !== "Revente") return <p className="market-gap muted">{ad.kind} : pas de comparaison avec le marché</p>;
+  if (ad.totalGap == null) return <p className="market-gap muted">Pas assez de ventes comparables pour situer le prix</p>;
+  return (
+    <div className="market-gap">
+      <p>
+        <Gap gap={ad.totalGap} /> {ad.totalGap < 0 ? "sous le" : "au-dessus du"} prix du marché
+        {ad.works ? ", travaux compris" : ""}
+      </p>
+      <Gauge gap={ad.totalGap} />
+      <p className="muted">
+        Marché : {m2price(ad.refM2)}, médiane de {ad.refSource}
+      </p>
     </div>
   );
 }
@@ -162,13 +188,6 @@ export function TopCard({ ad, rank, hero }: { ad: AdView; rank: number; hero?: b
         </span>
       </a>
       <div className="top-body">
-        <div className="top-gap">
-          <Gap gap={ad.totalGap} big={hero} />
-          <span className="muted small">
-            par rapport à {m2price(ad.refM2)}, médiane de {ad.refSource}
-          </span>
-        </div>
-        <Gauge gap={ad.totalGap} />
         <Prices ad={ad} size={hero ? "lg" : "md"} />
         <div className="row-wrap">
           <EtatTag ad={ad} />
@@ -204,7 +223,7 @@ export function LatestCard({ ad }: { ad: AdView }) {
           <EtatTag ad={ad} />
           {ad.kind === "Revente" ? (
             <span className={`verdict v-${slug(ad.verdict)}`}>
-              {ad.verdict} <Gap gap={ad.totalGap} />
+              {ad.verdict}
             </span>
           ) : (
             <span className="verdict v-non-comparable">{ad.kind}</span>
@@ -242,16 +261,13 @@ export function AdRow({ ad }: { ad: AdView }) {
         {ad.mention && ad.etat === "Travaux à prévoir" ? <p className="mention small">« {ad.mention} »</p> : null}
       </div>
       <div className="ad-row-price">
-        <Prices ad={ad} />
-        <span className="muted small">{m2price(ad.totalM2)} retenus</span>
-        {ad.refM2 ? <span className="muted small">réf. {m2price(ad.refM2)}</span> : null}
+        <Prices ad={ad} withGap={false} />
       </div>
       <div className="ad-row-gap">
         {ad.kind === "Revente" ? (
           <>
-            <Gap gap={ad.totalGap} />
-            <Gauge gap={ad.totalGap} />
             <span className={`verdict v-${slug(ad.verdict)}`}>{ad.verdict}</span>
+            <MarketGap ad={ad} />
           </>
         ) : (
           <span className="verdict v-non-comparable">{ad.kind}</span>

@@ -29,8 +29,31 @@ function NumField({ label, value, onChange, suffix }: { label: string; value: nu
   );
 }
 
+const samePrefs = (a: Prefs, b: Prefs) => (Object.keys(DEFAULT_PREFS) as (keyof Prefs)[]).every((k) => a[k] === b[k]);
+
+function checkPrefs(p: Prefs): string | null {
+  if (p.prixMin != null && p.prixMax != null && p.prixMin > p.prixMax) return "Le prix minimum dépasse le prix maximum.";
+  if (p.surfaceMin != null && p.surfaceMax != null && p.surfaceMin > p.surfaceMax) return "La surface minimum dépasse la surface maximum.";
+  if (p.seuil <= 0 || p.seuil >= 100) return "Le seuil « bonne affaire » doit être compris entre 1 et 99 %.";
+  return null;
+}
+
 export default function MaRecherche({ prefs, setPrefs, settings, dvf }: Props) {
-  const set = (patch: Partial<Prefs>) => setPrefs({ ...prefs, ...patch });
+  // Les champs modifient un brouillon ; rien ne change à l'affichage avant « Valider mes critères ».
+  const [draft, setDraft] = useState<Prefs>(prefs);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => setDraft(prefs), [prefs]);
+  const set = (patch: Partial<Prefs>) => {
+    setDraft({ ...draft, ...patch });
+    setSaved(false);
+  };
+  const dirty = !samePrefs(draft, prefs);
+  const draftError = checkPrefs(draft);
+  const validate = () => {
+    if (draftError) return;
+    setPrefs(draft);
+    setSaved(true);
+  };
 
   // Ville de la recherche (partagée)
   const [cityQuery, setCityQuery] = useState("");
@@ -126,20 +149,44 @@ export default function MaRecherche({ prefs, setPrefs, settings, dvf }: Props) {
           Ils ne changent que ton affichage, sur cet appareil : chaque personne garde les siens, et la collecte du matin n’en dépend pas.
         </p>
         <div className="fields">
-          <NumField label="Prix minimum" value={prefs.prixMin} onChange={(v) => set({ prixMin: v })} suffix="€" />
-          <NumField label="Prix maximum" value={prefs.prixMax} onChange={(v) => set({ prixMax: v })} suffix="€" />
-          <NumField label="Surface minimum" value={prefs.surfaceMin} onChange={(v) => set({ surfaceMin: v })} suffix="m²" />
-          <NumField label="Surface maximum" value={prefs.surfaceMax} onChange={(v) => set({ surfaceMax: v })} suffix="m²" />
-          <NumField label="Coût des travaux" value={prefs.travauxM2} onChange={(v) => set({ travauxM2: v ?? 0 })} suffix="€/m²" />
-          <NumField label="Bonne affaire à partir de" value={prefs.seuil} onChange={(v) => set({ seuil: v ?? 0 })} suffix="% sous la référence" />
+          <NumField label="Prix minimum" value={draft.prixMin} onChange={(v) => set({ prixMin: v })} suffix="€" />
+          <NumField label="Prix maximum" value={draft.prixMax} onChange={(v) => set({ prixMax: v })} suffix="€" />
+          <NumField label="Surface minimum" value={draft.surfaceMin} onChange={(v) => set({ surfaceMin: v })} suffix="m²" />
+          <NumField label="Surface maximum" value={draft.surfaceMax} onChange={(v) => set({ surfaceMax: v })} suffix="m²" />
+          <NumField label="Coût des travaux" value={draft.travauxM2} onChange={(v) => set({ travauxM2: v ?? 0 })} suffix="€/m²" />
+          <NumField label="Bonne affaire à partir de" value={draft.seuil} onChange={(v) => set({ seuil: v ?? 0 })} suffix="% sous la référence" />
         </div>
         <p className="panel-note small">
           Les annonces sont relevées de 50 à 300 m², quel que soit le prix : tes critères filtrent ensuite ce que tu vois. Le coût des travaux s’applique
           aux maisons dont l’annonce mentionne des travaux.
         </p>
-        <button className="btn-ghost" onClick={() => setPrefs(DEFAULT_PREFS)}>
-          Rétablir les valeurs par défaut
-        </button>
+        <div className="form-actions">
+          <button className="btn" disabled={!dirty || Boolean(draftError)} onClick={validate}>
+            Valider mes critères
+          </button>
+          {dirty ? (
+            <button className="btn-ghost" onClick={() => setDraft(prefs)}>
+              Annuler les modifications
+            </button>
+          ) : null}
+          {!samePrefs(draft, DEFAULT_PREFS) ? (
+            <button className="btn-ghost" onClick={() => set(DEFAULT_PREFS)}>
+              Revenir aux valeurs par défaut
+            </button>
+          ) : null}
+          <p className={`form-status ${draftError ? "is-error" : dirty ? "is-pending" : saved ? "is-ok" : ""}`} role="status">
+            {draftError ??
+              (dirty ? (
+                "Modifications pas encore validées."
+              ) : saved ? (
+                <>
+                  Critères enregistrés. <a href="#tableau">Voir le tableau de bord</a>
+                </>
+              ) : (
+                ""
+              ))}
+          </p>
+        </div>
       </section>
 
       <section className="panel" aria-labelledby="notif-title">
@@ -155,10 +202,11 @@ export default function MaRecherche({ prefs, setPrefs, settings, dvf }: Props) {
           ) : (
             <input className="code" type="password" placeholder="Choisis un code (4 caractères min.)" value={newCode} onChange={(e) => setNewCode(e.target.value)} />
           )}
-          <button className="btn" disabled={!codeOk} onClick={saveNotify}>
+          <button className="btn" disabled={!codeOk || dirty} onClick={saveNotify}>
             Utiliser mes critères pour les notifications
           </button>
         </div>
+        {dirty && <p className="panel-note small">Valide d’abord tes critères ci-dessus.</p>}
         {notifyMsg && <p className="panel-note">{notifyMsg}</p>}
       </section>
 
