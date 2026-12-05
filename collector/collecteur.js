@@ -3,12 +3,14 @@
 // Il relève les maisons de 90 à 140 m² à Vannes, ouvre les annonces nouvelles ou modifiées pour lire
 // leur texte, puis envoie le tout à l'adresse /api/ingest du site, qui fait l'analyse.
 //
+// Pas de pause par minuterie : Chrome ralentit fortement les minuteries des onglets en arrière-plan.
+// Les annonces sont lues une par une, ce qui suffit à espacer les requêtes.
+//
 // Usage : coller la fonction ci-dessous dans la console (ou la faire exécuter par la tâche planifiée),
 // puis appeler  await collecter("https://ton-site.vercel.app", "TON_INGEST_TOKEN")
 async function collecter(SITE, TOKEN) {
   const SEARCH =
     "https://www.leboncoin.fr/recherche?category=9&locations=Vannes_56000&real_estate_type=1&square=90-140";
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const nextData = async (url) => {
     const html = await (await fetch(url, { credentials: "include" })).text();
     const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
@@ -27,7 +29,6 @@ async function collecter(SITE, TOKEN) {
   const pages = first.searchData.max_pages || 1;
   const ads = [...first.searchData.ads];
   for (let p = 2; p <= pages; p++) {
-    await sleep(1300);
     const d = await nextData(`${SEARCH}&page=${p}`);
     if (d?.searchData) ads.push(...d.searchData.ads);
   }
@@ -67,7 +68,6 @@ async function collecter(SITE, TOKEN) {
       images: (ad.images?.urls || []).slice(0, 8),
     };
     if (known[id] !== `${raw.indexDate ?? ""}|${price}`) {
-      await sleep(1300);
       try {
         const page = await nextData(`/ad/ventes_immobilieres/${id}`);
         const full = page?.ad;
