@@ -115,9 +115,11 @@ export function Prices({ ad, size = "md", withRef = true }: { ad: AdView; size?:
           <p className="price-note">
             {works
               ? `dont ${euros(works)} de travaux${ad.etat === "Travaux supposés" ? " supposés" : ""}`
-              : ad.etat === "Récente"
-                ? "maison récente, sans travaux"
-                : "sans travaux selon l’annonce"}
+              : works === 0
+                ? "travaux non chiffrés : coût réglé à 0 €/m² dans Ma recherche"
+                : ad.etat === "Récente"
+                  ? "maison récente, sans travaux"
+                  : "sans travaux selon l’annonce"}
           </p>
         </div>
       </dl>
