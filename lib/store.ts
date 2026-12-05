@@ -4,13 +4,14 @@ import type { Store } from "./types";
 
 // Les annonces sont gardées dans un fichier JSON :
 // - en ligne, dans le stockage Blob de Vercel (privé) ;
-// - en local (sans BLOB_READ_WRITE_TOKEN), dans data/store.local.json.
+// - en local (sans stockage Blob connecté), dans data/store.local.json.
 const BLOB_PATH = "veille/annonces.json";
 const LOCAL_PATH = path.join(process.cwd(), "data", "store.local.json");
 const ACCESS = (process.env.BLOB_ACCESS === "public" ? "public" : "private") as "public" | "private";
 
 const empty = (): Store => ({ updatedAt: null, ads: {}, sectionCache: {} });
-const useBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+// Vercel fournit soit un jeton (BLOB_READ_WRITE_TOKEN), soit l'identifiant du stockage (BLOB_STORE_ID, connexion OIDC).
+const useBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 
 export async function readStore(): Promise<Store> {
   try {

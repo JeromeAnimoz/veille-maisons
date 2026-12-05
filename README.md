@@ -32,7 +32,7 @@ Chrome (ton Mac)  ──  collecteur  ──►  /api/ingest  ──►  stockag
    - `INGEST_TOKEN` : une longue chaîne aléatoire (30 caractères ou plus), qui sert de clé à la veille du matin
 4. Clique sur *Deploy*.
 5. Dans le projet Vercel : onglet *Storage → Create → Blob*, choisis l'accès **Private**, puis *Connect* au projet.
-   Vercel ajoute seul la variable `BLOB_READ_WRITE_TOKEN`. Relance ensuite un déploiement (*Deployments → Redeploy*).
+   Vercel ajoute seul les variables du stockage (`BLOB_STORE_ID`, ou `BLOB_READ_WRITE_TOKEN` selon les comptes). Relance ensuite un déploiement (*Deployments → Redeploy*).
    (Si tu as créé un stockage *Public*, ajoute la variable `BLOB_ACCESS=public`.)
 6. Envoie à Claude l'adresse du site (`https://….vercel.app`) et la valeur de `INGEST_TOKEN` : la tâche planifiée du matin
    sera branchée sur le site. La première collecte lit toutes les annonces (environ 5 minutes), les suivantes seulement
@@ -51,4 +51,4 @@ npm install
 SITE_PASSWORD=test INGEST_TOKEN=test npm run dev
 ```
 
-Sans `BLOB_READ_WRITE_TOKEN`, les annonces sont gardées dans `data/store.local.json`.
+Sans stockage Blob connecté, les annonces sont gardées dans `data/store.local.json`.
