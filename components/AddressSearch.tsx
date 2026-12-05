@@ -107,10 +107,11 @@ export default function AddressSearch() {
         .map(mapEl.current, { scrollWheelZoom: false, zoomControl: true })
         .setView([VANNES.lat, VANNES.lon], 13);
       leaflet
-        .tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-          maxZoom: 19,
-        })
+        // Fond de carte « Plan IGN » de la Géoplateforme : gratuit et sans clé.
+        .tileLayer(
+          "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
+          { attribution: '&copy; <a href="https://www.ign.fr/">IGN</a>, Géoplateforme', maxZoom: 19, minZoom: 6 },
+        )
         .addTo(map.current);
       layer.current = leaflet.layerGroup().addTo(map.current);
     })();
@@ -161,6 +162,10 @@ export default function AddressSearch() {
           onSubmit={(e) => {
             e.preventDefault();
             if (suggestions[0]) choose(suggestions[0]);
+            else if (query.trim().length >= 4)
+              geocode(query)
+                .then((s) => s[0] && choose(s[0]))
+                .catch(() => setGeoError(true));
           }}
         >
           <label htmlFor="adresse-input">Adresse du bien</label>
