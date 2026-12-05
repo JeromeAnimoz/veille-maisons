@@ -121,10 +121,9 @@ main { padding: 0 var(--gutter); }
 .prices-lg .price-pair dd { font-size: clamp(1.6rem, 3vw, 2.2rem); }
 .price-note { margin: 2px 0 0; font-size: 0.8rem; color: var(--granit); }
 .price-drop { margin: 0; font-size: 0.85rem; color: var(--maree); }
-.market-gap { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
-.market-gap p { margin: 0; }
-.market-gap .gap { font-size: 0.95rem; }
-.market-gap .gauge { max-width: 220px; }
+.price-gap { margin: 2px 0 0; font-size: 0.82rem; color: var(--granit); }
+.price-gap .gap { font-size: 0.88rem; }
+.market-ref { margin: 0; font-size: 0.82rem; }
 .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.9rem; color: var(--granit); }
 .facts li.warn { color: var(--bordeaux); }

@@ -86,23 +86,42 @@ export function Carousel({ ad }: { ad: AdView }) {
   );
 }
 
-/** Les deux prix d'une maison : celui de l'annonce et l'estimation une fois les travaux faits. */
-export function Prices({ ad, size = "md", withGap = true }: { ad: AdView; size?: "md" | "lg"; withGap?: boolean }) {
+/** Écart d'un prix au prix du marché, en petit. */
+function GapLine({ gap }: { gap: number | null }) {
+  if (gap == null) return null;
+  return (
+    <p className="price-gap">
+      <Gap gap={gap} /> {gap < 0 ? "sous le" : "au-dessus du"} marché
+    </p>
+  );
+}
+
+/** Les deux prix d'une maison, chacun avec son écart au marché : celui de l'annonce et l'estimation après travaux. */
+export function Prices({ ad, size = "md", withRef = true }: { ad: AdView; size?: "md" | "lg"; withRef?: boolean }) {
   const works = ad.works ?? 0;
+  const comparable = ad.kind === "Revente";
   return (
     <div className={`prices prices-${size}`}>
       <dl className="price-pair">
         <div>
           <dt>Prix de l’annonce</dt>
           <dd>{euros(ad.price)}</dd>
+          {comparable ? <GapLine gap={ad.gap} /> : null}
         </div>
         <div>
           <dt>Estimation après travaux</dt>
           <dd>{euros(works ? ad.totalPrice : ad.price)}</dd>
-          <p className="price-note">{works ? `dont ${euros(works)} de travaux${ad.etat === "Travaux supposés" ? " supposés" : ""}` : ad.etat === "Récente" ? "maison récente, sans travaux" : "sans travaux selon l’annonce"}</p>
+          {comparable ? <GapLine gap={ad.totalGap} /> : null}
+          <p className="price-note">
+            {works
+              ? `dont ${euros(works)} de travaux${ad.etat === "Travaux supposés" ? " supposés" : ""}`
+              : ad.etat === "Récente"
+                ? "maison récente, sans travaux"
+                : "sans travaux selon l’annonce"}
+          </p>
         </div>
       </dl>
-      {withGap ? <MarketGap ad={ad} /> : null}
+      {withRef ? <MarketRef ad={ad} /> : null}
       {ad.oldPrice ? (
         <p className="price-drop">
           Baissé de {pct(ad.price / ad.oldPrice - 1).replace("−", "")}, était {euros(ad.oldPrice)}
@@ -112,21 +131,14 @@ export function Prices({ ad, size = "md", withGap = true }: { ad: AdView; size?:
   );
 }
 
-/** Écart au prix du marché, en petit, sous les prix. */
-export function MarketGap({ ad }: { ad: AdView }) {
-  if (ad.kind !== "Revente") return <p className="market-gap muted">{ad.kind} : pas de comparaison avec le marché</p>;
-  if (ad.totalGap == null) return <p className="market-gap muted">Pas assez de ventes comparables pour situer le prix</p>;
+/** Prix du marché retenu pour la comparaison. */
+export function MarketRef({ ad }: { ad: AdView }) {
+  if (ad.kind !== "Revente") return <p className="market-ref muted">{ad.kind} : pas de comparaison avec le marché</p>;
+  if (ad.refM2 == null) return <p className="market-ref muted">Pas assez de ventes comparables pour situer le prix</p>;
   return (
-    <div className="market-gap">
-      <p>
-        <Gap gap={ad.totalGap} /> {ad.totalGap < 0 ? "sous le" : "au-dessus du"} prix du marché
-        {ad.works ? ", travaux compris" : ""}
-      </p>
-      <Gauge gap={ad.totalGap} />
-      <p className="muted">
-        Marché : {m2price(ad.refM2)}, médiane de {ad.refSource}
-      </p>
-    </div>
+    <p className="market-ref muted">
+      Prix du marché : {m2price(ad.refM2)}, médiane de {ad.refSource}
+    </p>
   );
 }
 
@@ -264,13 +276,13 @@ export function AdRow({ ad }: { ad: AdView }) {
         {ad.mention && ad.etat === "Travaux à prévoir" ? <p className="mention small">« {ad.mention} »</p> : null}
       </div>
       <div className="ad-row-price">
-        <Prices ad={ad} withGap={false} />
+        <Prices ad={ad} withRef={false} />
       </div>
       <div className="ad-row-gap">
         {ad.kind === "Revente" ? (
           <>
             <span className={`verdict v-${slug(ad.verdict)}`}>{ad.verdict}</span>
-            <MarketGap ad={ad} />
+            <MarketRef ad={ad} />
           </>
         ) : (
           <span className="verdict v-non-comparable">{ad.kind}</span>
