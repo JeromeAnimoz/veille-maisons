@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// Tout le site est protégé par un identifiant et un mot de passe (fenêtre du navigateur),
-// sauf les deux adresses utilisées par la veille quotidienne, protégées par leur propre jeton.
+// Si la variable SITE_PASSWORD est définie, le site demande un identifiant et un mot de passe
+// (fenêtre du navigateur). Sans cette variable, il est ouvert à tous.
+// Les deux adresses utilisées par la veille quotidienne restent protégées par leur propre jeton.
 export const config = {
   matcher: ["/((?!api/ingest|api/known|_next/static|_next/image|favicon.ico).*)"],
 };
@@ -9,7 +10,7 @@ export const config = {
 export function middleware(req: NextRequest) {
   const user = process.env.SITE_USER || "vannes";
   const pass = process.env.SITE_PASSWORD;
-  if (!pass) return new NextResponse("Mot de passe du site non configuré (variable SITE_PASSWORD).", { status: 503 });
+  if (!pass) return NextResponse.next();
 
   const header = req.headers.get("authorization");
   if (header?.startsWith("Basic ")) {

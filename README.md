@@ -7,7 +7,7 @@ Tableau de bord privé des maisons à vendre à Vannes (Leboncoin), comparées a
 - **Ventes autour d'une adresse** : les maisons vendues dans un rayon de 1 km (Vannes et communes voisines), sur 12, 24 ou 36 mois.
 - **Toutes les annonces** : liste filtrable (verdict, état du bien, zone).
 
-Le site est protégé par un identifiant et un mot de passe.
+Le site peut être protégé par un identifiant et un mot de passe : il suffit de définir la variable `SITE_PASSWORD` dans Vercel. Sans elle, il est ouvert à tous.
 
 ## Comment ça marche
 
