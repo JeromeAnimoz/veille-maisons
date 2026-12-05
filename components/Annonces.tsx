@@ -98,7 +98,7 @@ function GapLine({ gap }: { gap: number | null }) {
 
 /** Les deux prix d'une maison, chacun avec son écart au marché : celui de l'annonce et l'estimation après travaux. */
 export function Prices({ ad, size = "md", withRef = true }: { ad: AdView; size?: "md" | "lg"; withRef?: boolean }) {
-  const works = ad.works ?? 0;
+  const works = ad.works; // null : pas de travaux ; 0 : travaux mais coût réglé à 0 €/m²
   const comparable = ad.kind === "Revente";
   return (
     <div className={`prices prices-${size}`}>
