@@ -234,7 +234,7 @@ export default function Dashboard({ ads: rawAds, updatedAt, settings }: Props) {
             <section id="adresse" className="block" aria-labelledby="addr-title">
               <div className="block-head">
                 <h2 id="addr-title">Ventes autour d’une adresse</h2>
-                <p>Les maisons vendues dans un rayon de 1 km autour d’une adresse de la zone de recherche (source DVF).</p>
+                <p>Les maisons vendues jusqu’à 1 km (rayon réglable) autour d’une adresse de la zone de recherche (source DVF).</p>
               </div>
               <AddressSearch center={settings.center} />
             </section>
