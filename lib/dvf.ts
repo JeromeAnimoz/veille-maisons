@@ -112,46 +112,55 @@ async function sectionsOf(code: string): Promise<string[]> {
 async function apiRecords(code: string) {
   const sections = await sectionsOf(code);
   const records: Record<string, string>[] = [];
-  const failed: string[] = [];
+  const fetchSection = async (section: string): Promise<boolean> => {
+    try {
+      const res = await fetch(`${APP_DVF}/${code}/${section}`, { signal: AbortSignal.timeout(12000) });
+      if (res.status === 404) return true;
+      if (!res.ok) return false;
+      const json = (await res.json()) as { mutations: Record<string, unknown>[] };
+      records.push(...json.mutations.map(clean));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  // Premier passage à 3 requêtes en parallèle, puis les sections en échec une par une, avec une pause croissante.
+  let failed: string[] = [];
   let next = 0;
   const worker = async () => {
     while (next < sections.length) {
       const section = sections[next++];
-      for (let attempt = 1; ; attempt++) {
-        try {
-          const res = await fetch(`${APP_DVF}/${code}/${section}`, { signal: AbortSignal.timeout(15000) });
-          if (res.status === 404) break;
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const json = (await res.json()) as { mutations: Record<string, unknown>[] };
-          records.push(...json.mutations.map(clean));
-          break;
-        } catch {
-          if (attempt >= 3) {
-            failed.push(section);
-            break;
-          }
-          await sleep(600 * attempt);
-        }
-      }
+      if (!(await fetchSection(section))) failed.push(section);
     }
   };
   await Promise.all([worker(), worker(), worker()]);
+  for (let round = 1; round <= 3 && failed.length; round++) {
+    await sleep(1500 * round);
+    const retry = failed;
+    failed = [];
+    for (const section of retry) {
+      if (!(await fetchSection(section))) failed.push(section);
+      await sleep(250);
+    }
+  }
   return { records, sections: sections.length, failed };
 }
 
 /** Ventes de maisons d'une commune, sur toute la période publiée, dans le rayon autour du centre. */
 export async function communeSales(code: string, center: { lat: number; lon: number }, radiusKm: number) {
   const inRadius = (sales: Sale[]) => sales.filter((s) => distanceKm(center.lat, center.lon, s[5], s[6]) <= radiusKm);
+  let why = "";
   try {
     const api = await apiRecords(code);
     if (api.failed.length === 0) {
       return { rows: inRadius(houseSales(api.records)), files: api.sections, errors: [] as string[], source: "app.dvf.etalab.gouv.fr" };
     }
-  } catch {
-    /* on passe aux fichiers geo-dvf */
+    why = `sections sans réponse : ${api.failed.join(", ")}`;
+  } catch (e) {
+    why = (e as Error).message;
   }
   const fallback = await geoDvfSales(code, center, radiusKm);
-  return { ...fallback, source: "geo-dvf" };
+  return { ...fallback, errors: [`API DVF : ${why}`, ...fallback.errors], source: "geo-dvf" };
 }
 
 /** Secours : fichiers geo-dvf par année. */
