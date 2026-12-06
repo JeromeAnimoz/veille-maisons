@@ -97,20 +97,22 @@ function GapLine({ gap }: { gap: number | null }) {
 }
 
 /** Les deux prix d'une maison, chacun avec son écart au marché : celui de l'annonce et l'estimation après travaux. */
-export function Prices({ ad, size = "md", withRef = true }: { ad: AdView; size?: "md" | "lg"; withRef?: boolean }) {
+export function Prices({ ad, size = "md" }: { ad: AdView; size?: "md" | "lg" }) {
   const works = ad.works; // null : pas de travaux ; 0 : travaux mais coût réglé à 0 €/m²
   const comparable = ad.kind === "Revente";
   return (
     <div className={`prices prices-${size}`}>
       <dl className="price-pair">
         <div>
-          <dt>Prix de l’annonce</dt>
+          <dt>Prix</dt>
           <dd>{euros(ad.price)}</dd>
+          <p className="price-m2">{m2price(ad.m2)}</p>
           {comparable ? <GapLine gap={ad.gap} /> : null}
         </div>
         <div>
-          <dt>Estimation après travaux</dt>
+          <dt>Après travaux</dt>
           <dd>{euros(works ? ad.totalPrice : ad.price)}</dd>
+          <p className="price-m2">{m2price(works ? ad.totalM2 : ad.m2)}</p>
           {comparable ? <GapLine gap={ad.totalGap} /> : null}
           <p className="price-note">
             {works
@@ -123,7 +125,6 @@ export function Prices({ ad, size = "md", withRef = true }: { ad: AdView; size?:
           </p>
         </div>
       </dl>
-      {withRef ? <MarketRef ad={ad} /> : null}
       {ad.oldPrice ? (
         <p className="price-drop">
           Baissé de {pct(ad.price / ad.oldPrice - 1).replace("−", "")}, était {euros(ad.oldPrice)}
@@ -205,13 +206,14 @@ export function TopCard({ ad, rank, hero }: { ad: AdView; rank: number; hero?: b
         </span>
       </a>
       <div className="top-body">
+        <Facts ad={ad} />
         <Prices ad={ad} size={hero ? "lg" : "md"} />
         <div className="row-wrap">
           <EtatTag ad={ad} />
-          <Facts ad={ad} />
         </div>
         <Where ad={ad} />
         {hero && ad.mention ? <p className="mention">« {ad.mention} »</p> : null}
+        <MarketRef ad={ad} />
         <a className="open-link" href={ad.url} target="_blank" rel="noopener noreferrer">
           Voir l’annonce sur Leboncoin
         </a>
@@ -235,6 +237,7 @@ export function LatestCard({ ad }: { ad: AdView }) {
             {ad.subject}
           </a>
         </h3>
+        <Facts ad={ad} />
         <Prices ad={ad} />
         <div className="latest-meta">
           <EtatTag ad={ad} />
@@ -246,8 +249,8 @@ export function LatestCard({ ad }: { ad: AdView }) {
             <span className="verdict v-non-comparable">{ad.kind}</span>
           )}
         </div>
-        <Facts ad={ad} />
         <Where ad={ad} />
+        <MarketRef ad={ad} />
       </div>
     </article>
   );
@@ -278,7 +281,7 @@ export function AdRow({ ad }: { ad: AdView }) {
         {ad.mention && ad.etat === "Travaux à prévoir" ? <p className="mention small">« {ad.mention} »</p> : null}
       </div>
       <div className="bien-ligne-price">
-        <Prices ad={ad} withRef={false} />
+        <Prices ad={ad} />
       </div>
       <div className="bien-ligne-gap">
         {ad.kind === "Revente" ? (
