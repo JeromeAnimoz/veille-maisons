@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   const p = settings.pending;
   if (!p || p.searchId !== body.searchId || !body.commune || !(body.commune in p.communes))
     return Response.json({ error: "Changement de recherche introuvable : recommence." }, { status: 409 });
-  const { rows, files, errors } = await communeSales(body.commune, p.center, settings.radiusKm);
+  const { rows, files, errors, source } = await communeSales(body.commune, p.center, settings.radiusKm);
   await writeJson(`dvf-parts/${p.searchId}/${body.commune}.json`, rows);
-  return Response.json({ commune: p.communes[body.commune], ventes: rows.length, fichiers: files, erreurs: errors });
+  return Response.json({ commune: p.communes[body.commune], ventes: rows.length, fichiers: files, erreurs: errors, source });
 }

@@ -1,9 +1,13 @@
 import { distanceKm } from "./geo";
 import type { City, Sale } from "./types";
 
-// Ventes DVF géolocalisées publiées par Etalab (fichiers par commune et par année).
+// Source principale : l'API de l'application DVF d'Etalab (app.dvf.etalab.gouv.fr), section cadastrale par section.
+// Elle suit la dernière publication DVF (5 ans glissants), alors que les fichiers geo-dvf peuvent avoir plusieurs mois de retard.
+// Secours : les fichiers geo-dvf par commune et par année.
+const APP_DVF = "https://app.dvf.etalab.gouv.fr/api/mutations3";
+const CADASTRE = "https://cadastre.data.gouv.fr/bundler/cadastre-etalab/communes";
 const DVF_BASE = process.env.DVF_BASE_URL || "https://files.data.gouv.fr/geo-dvf/latest/csv";
-export const YEARS_BACK = 4; // années de ventes téléchargées
+export const YEARS_BACK = 6; // fichiers geo-dvf : on tente les 6 dernières années, les absentes sont ignorées
 
 export function parseCsv(text: string): Record<string, string>[] {
   const rows: string[][] = [];
@@ -91,8 +95,67 @@ export function houseSales(records: Record<string, string>[]): Sale[] {
   return out;
 }
 
-/** Ventes de maisons d'une commune, sur les dernières années, dans le rayon autour du centre. */
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// L'API renvoie « nan » ou « None » pour les champs vides.
+const clean = (r: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v == null || v === "nan" || v === "None" ? "" : String(v)])) as Record<string, string>;
+
+/** Sections cadastrales d'une commune (ex. « 000AB »). */
+async function sectionsOf(code: string): Promise<string[]> {
+  const res = await fetch(`${CADASTRE}/${code}/geojson/sections`, { signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`cadastre HTTP ${res.status}`);
+  const json = (await res.json()) as { features: { properties: { id: string } }[] };
+  return json.features.map((f) => f.properties.id.slice(5));
+}
+
+/** Toutes les lignes DVF d'une commune, section par section, via l'API de l'application DVF. */
+async function apiRecords(code: string) {
+  const sections = await sectionsOf(code);
+  const records: Record<string, string>[] = [];
+  const failed: string[] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < sections.length) {
+      const section = sections[next++];
+      for (let attempt = 1; ; attempt++) {
+        try {
+          const res = await fetch(`${APP_DVF}/${code}/${section}`, { signal: AbortSignal.timeout(15000) });
+          if (res.status === 404) break;
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = (await res.json()) as { mutations: Record<string, unknown>[] };
+          records.push(...json.mutations.map(clean));
+          break;
+        } catch {
+          if (attempt >= 3) {
+            failed.push(section);
+            break;
+          }
+          await sleep(600 * attempt);
+        }
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  return { records, sections: sections.length, failed };
+}
+
+/** Ventes de maisons d'une commune, sur toute la période publiée, dans le rayon autour du centre. */
 export async function communeSales(code: string, center: { lat: number; lon: number }, radiusKm: number) {
+  const inRadius = (sales: Sale[]) => sales.filter((s) => distanceKm(center.lat, center.lon, s[5], s[6]) <= radiusKm);
+  try {
+    const api = await apiRecords(code);
+    if (api.failed.length === 0) {
+      return { rows: inRadius(houseSales(api.records)), files: api.sections, errors: [] as string[], source: "app.dvf.etalab.gouv.fr" };
+    }
+  } catch {
+    /* on passe aux fichiers geo-dvf */
+  }
+  const fallback = await geoDvfSales(code, center, radiusKm);
+  return { ...fallback, source: "geo-dvf" };
+}
+
+/** Secours : fichiers geo-dvf par année. */
+async function geoDvfSales(code: string, center: { lat: number; lon: number }, radiusKm: number) {
   const now = new Date().getFullYear();
   const dep = code.startsWith("97") ? code.slice(0, 3) : code.slice(0, 2);
   const rows: Sale[] = [];
